@@ -34,7 +34,7 @@ Deno.serve(serve(async (req) => {
     const data = { url: `/${t.screen}`, screen: t.screen, ...(t.image ? { image: t.image } : {}) };
 
     if (b.test) {
-      const { data: me } = await db.from('app_users').select('id').ilike('email', staff).limit(3);
+      const { data: me } = await db.from('app_users').select('id').ilike('email', staff.replace(/[\\%_]/g, '\\$&')).limit(3); // exact match: _ and % are ilike wildcards
       const ids = (me ?? []).map((r) => r.id);
       const { data: toks } = ids.length ? await db.from('push_tokens').select('token').in('user_id', ids) : { data: [] };
       if (!toks?.length) return fail('Sign in to the Pahun app with your staff email on your phone, allow notifications, then test again.');

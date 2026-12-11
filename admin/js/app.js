@@ -1,6 +1,9 @@
 import { connect, slug } from './api.js';
 import { fileToDataUrl, openPhotoEditor } from './photo.js';
 
+// GitHub Pages can't send X-Frame-Options: never run inside another site's frame (clickjacking).
+if (window.top !== window.self) { document.documentElement.style.visibility = 'hidden'; try { window.top.location.replace(window.location.href); } catch { /* cross-origin parent */ } }
+
 /* ---------- tiny DOM helper: text is always set as text, never as HTML ---------- */
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -304,7 +307,7 @@ async function craftEditor(id) {
         h('div', { class: 'small mute' }, s.note),
         h('div', { class: 'row' },
           s.applicationNumber ? h('button', { class: 'btn out sm', type: 'button', onclick: () => { f.giNo = s.applicationNumber; f.gi = s.registered === 'yes' ? 'yes' : f.gi; f.giChecked = null; drawGi(); mark(); } }, `Use No. ${s.applicationNumber}`) : null,
-          s.sourceUrl ? h('a', { href: s.sourceUrl, target: '_blank', rel: 'noopener' }, 'Open the source') : null),
+          /^https?:\/\//i.test(s.sourceUrl || '') ? h('a', { href: s.sourceUrl, target: '_blank', rel: 'noopener' }, 'Open the source') : null),
       ) : null,
       checkWrap,
     );
