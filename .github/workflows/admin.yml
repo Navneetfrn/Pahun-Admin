@@ -42,7 +42,7 @@ jobs:
           fi
           # Accept the bare ref or anything that contains it, such as
           # https://<ref>.supabase.co or a dashboard link /project/<ref>.
-          ref=$(printf '%s' "$RAW_REF" | tr -d '[:space:]' | grep -oE '(^|[/.])[a-z]{20}([/.]|$)' | grep -oE '[a-z]{20}' | head -1 || true)
+          ref=$(printf '%s' "$RAW_REF" | tr -d '[:space:]' | grep -oE '(^|[/.])[a-z0-9]{20}([/.]|$)' | grep -oE '[a-z0-9]{20}' | head -1 || true)
           if [ -z "$ref" ]; then
             echo "::error::SUPABASE_PROJECT_REF should be the 20-letter Project ref (Supabase → Project Settings → General), for example abcdefghijklmnopqrst. The saved value has ${#RAW_REF} characters."
             exit 1
