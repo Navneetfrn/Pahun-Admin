@@ -19,7 +19,17 @@ async function live({ supabaseUrl, supabaseAnonKey }) {
     }
     return data;
   };
-  const all = (t, order = 'created_at') => sb.from(t).select('*').order(order, { ascending: false }).limit(5000).then(must);
+  // Newest 500 rows of a list. Lists that need action also load every open row (up to 2,000),
+  // so nothing waiting is missed however long the history grows.
+  const all = (t, order = 'created_at') => sb.from(t).select('*').order(order, { ascending: false }).limit(500).then(must);
+  const openAndRecent = async (t, col, open) => {
+    const [a, b] = await Promise.all([
+      sb.from(t).select('*').in(col, open).order('created_at', { ascending: true }).limit(2000).then(must),
+      all(t),
+    ]);
+    const seen = new Set(a.map((r) => r.id));
+    return [...a, ...b.filter((r) => !seen.has(r.id))];
+  };
   const patch = (t, id, p, key = 'id') => sb.from(t).update(p).eq(key, id).select().single().then(must);
   const rpc = (f, a) => sb.rpc(f, a).then(must);
   const signed = async (paths) => {
@@ -68,7 +78,7 @@ async function live({ supabaseUrl, supabaseAnonKey }) {
     users: (o) => rpc('ops_users', { p_q: o.q || '', p_status: o.status || '', p_band: o.band || '', p_role: o.role || '', p_sort: o.sort || 'newest', p_page: o.page || 0, p_size: o.size || 50 }),
     nps: () => all('nps'),
 
-    partners: () => all('partners'),
+    partners: () => openAndRecent('partners', 'status', ['pending', 'info']),
     async partnerExtra(p) {
       const events = must(await sb.from('partner_events').select('*').eq('partner_id', p.id).order('at', { ascending: false }));
       const urls = await signed((p.docs || []).map((d) => d.path));
@@ -82,16 +92,16 @@ async function live({ supabaseUrl, supabaseAnonKey }) {
       return path;
     },
     agents: () => rpc('ops_agents'),
-    commissions: () => all('commissions'),
+    commissions: () => openAndRecent('commissions', 'status', ['due']),
     payCommission: (id, ref, amount) => patch('commissions', id, { status: 'paid', paid_ref: ref, amount }),
 
-    orders: () => all('orders'),
+    orders: async () => (await openAndRecent('orders', 'status', ['new', 'packed', 'shipped'])).filter((r) => r.status !== 'awaiting_payment'),
     setOrder: (id, p) => patch('orders', id, p),
     bookings: () => all('bookings'),
     setBooking: (id, p) => patch('bookings', id, p),
-    requests: () => all('requests'),
+    requests: () => openAndRecent('requests', 'status', ['new', 'with_artisan', 'quoted']),
     setRequest: (id, p) => patch('requests', id, p),
-    contacts: () => all('contact_messages'),
+    contacts: () => openAndRecent('contact_messages', 'status', ['new']),
     setContact: (id, p) => patch('contact_messages', id, { ...p, handled_by: session.user.email, handled_at: new Date().toISOString() }),
 
     async settings() { return Object.fromEntries(must(await sb.from('settings').select('*')).map((r) => [r.key, Number(r.value)])); },
@@ -108,8 +118,8 @@ async function live({ supabaseUrl, supabaseAnonKey }) {
     },
     sends: () => sb.from('push_sends').select('*').order('at', { ascending: false }).limit(30).then(must),
 
-    errors: () => sb.from('app_errors').select('*').order('at', { ascending: false }).limit(1000).then(must),
-    audit: () => sb.from('audit_log').select('*').order('at', { ascending: false }).limit(1000).then(must),
+    errors: () => sb.from('app_errors').select('*').order('at', { ascending: false }).limit(200).then(must),
+    audit: () => sb.from('audit_log').select('*').order('at', { ascending: false }).limit(200).then(must),
     reminders: () => all('reminders'),
     saveReminder: (r) => (r.id ? patch('reminders', r.id, r) : sb.from('reminders').insert(r).select().single().then(must)),
     deleteReminder: (id) => sb.from('reminders').delete().eq('id', id).then(must),

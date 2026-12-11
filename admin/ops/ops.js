@@ -227,13 +227,13 @@ function usersView() {
     { key: 'orders', label: 'Orders', num: true },
   ];
   const load = () => fill(listEl, lazy(() => S.api.users({ ...U, size: 50 }), (r) => {
-    const pages = Math.max(1, Math.ceil(r.total / 50));
+    const pages = Math.max(1, Math.ceil(Math.min(r.total, 10000) / 50));
     return [
       chips([['', 'Everyone'], ['active', 'Active'], ['slowing', 'Slowing down'], ['inactive', 'Inactive'], ['new', 'Getting started'], ['nudge', 'Need a nudge']], U.status, (k) => { U.status = k; U.page = 0; load(); },
         { ...r.counts, '': Object.values(r.counts || {}).reduce((a, b) => a + b, 0), nudge: Object.entries(r.counts || {}).filter(([k]) => k !== 'active').reduce((a, [, b]) => a + b, 0) }),
       h('div', { class: 'list' }, table(cols, r.rows, { empty: 'No one matches. Try clearing the search or filters.' }).el),
       h('div', { class: 'row pager' },
-        h('span', { class: 'small mute' }, `${num(r.total)} people · page ${U.page + 1} of ${pages} · updated ${ago(r.updatedAt)}`), h('div', { class: 'grow' }),
+        h('span', { class: 'small mute' }, `${r.totalCapped ? '10,000+' : num(r.total)} people · page ${U.page + 1} of ${r.totalCapped ? `${pages}+` : pages} · updated ${ago(r.updatedAt)}`), h('div', { class: 'grow' }),
         h('button', { class: 'btn out sm', disabled: U.page === 0, onclick: () => { U.page--; load(); } }, 'Previous'),
         h('button', { class: 'btn out sm', disabled: U.page + 1 >= pages, onclick: () => { U.page++; load(); } }, 'Next')),
     ];
@@ -242,7 +242,7 @@ function usersView() {
   let t;
   return shell('users', [
     head('Users', 'Patrons and artisans who use the app. Search, sort and filter run in the database, so it stays quick with many people.',
-      exportBtn('pahun-users', cols, async () => (await S.api.users({ ...U, page: 0, size: 100000 })).rows)),
+      exportBtn('pahun-users', cols, async () => { const all = []; for (let page = 0; page < 10; page++) { const r = await S.api.users({ ...U, page, size: 1000 }); all.push(...r.rows); if (r.rows.length < 1000) break; } return all; })),
     h('div', { class: 'tools' },
       h('input', { class: 'input', type: 'search', placeholder: 'Search name, email, phone or city', value: U.q, oninput: (e) => { clearTimeout(t); t = setTimeout(() => { U.q = e.target.value.trim(); U.page = 0; load(); }, 300); } }),
       h('select', { class: 'input', onchange: (e) => { U.role = e.target.value; U.page = 0; load(); } }, [['', 'Patrons and artisans'], ['patron', 'Patrons'], ['artisan', 'Artisans']].map(([v, l]) => h('option', { value: v, selected: U.role === v }, l))),
@@ -782,6 +782,9 @@ async function start() {
     try { const e = await S.api.enroll(); return render(codeView(e.factorId, 'Scan this with Google Authenticator, Microsoft Authenticator or Authy, then type the 6-digit code it shows. You’ll need a code each time you sign in.', e.qr, e.secret)); } catch (x) { return render(signInView(x.message)); }
   }
   if (st.step === 'code') return render(codeView(st.factorId, 'Open your authenticator app and type the 6-digit code for Pahun.'));
+  // Came from the craft catalogue to finish the 2-step sign-in: go back there.
+  const next = new URLSearchParams(location.search).get('next');
+  if (next && /^\/[a-z0-9/_-]*$/i.test(next) && !next.startsWith('//')) { location.replace(next); return; }
   S.me = await S.api.me();
   await checkPulse();
   route();

@@ -1,0 +1,406 @@
+/**
+ * The Pahun app's server (Supabase Edge Function `api`). Replaces the in-memory Node server
+ * that used to live in Pahun-App/server, with the same routes, so the app's screens did not
+ * have to change. Simple reads and writes of a person's own rows (profile, follows, My Network)
+ * can also go straight to the database; the row rules lock them to their owner.
+ *
+ * Everything here needs a signed-in Supabase user, except GET /health and GET /artisans.
+ * Lists come 50 at a time (`?after=` for the next page). Costly or annoying actions have a
+ * daily limit per person (see _shared/limits.ts).
+ *
+ *   GET    /artisans?craft=&state=&cause=&after=   public artisan pages, most followed first
+ *   POST   /me/push-token            { token, platform }
+ *   DELETE /me/push-token            { token }
+ *   POST   /artisans/:id/follow      DELETE /artisans/:id/follow
+ *   GET    /me/following             GET /artisan/followers
+ *   POST   /artisan/notify-followers { title?, body, productId?, askToShare? }  (queued, once per 12 h)
+ *   POST   /connections/:key         DELETE /connections/:key        GET /me/connections
+ *   POST   /artisans/:id/asks        { kind, text, when?, stay? }    GET /me/asks    PATCH /asks/:id { status, note? }
+ *   POST   /orders                   { items, gift?, address, idemKey }  -> Razorpay order (held for the artisans)
+ *   POST   /payments/verify          { pahunOrderId, razorpay_order_id, razorpay_payment_id, razorpay_signature }
+ *   GET    /me/orders                GET /artisan/orders
+ *   POST   /orders/:id/confirm-delivery      POST /artisan/orders/:id/packed      POST /artisan/orders/:id/ship
+ *   GET    /shipments/:awb/track
+ *   DELETE /me                       delete the account (needs a sign-in in the last 10 minutes)
+ */
+import { caller, service, type Caller } from '../_shared/auth.ts';
+import { fail, json, preflight, serve, serverError, text } from '../_shared/http.ts';
+import { LIMITS, takeDailySlot } from '../_shared/limits.ts';
+import { confirmCheckout } from '../_shared/orders.ts';
+import { pushToUser } from '../_shared/push.ts';
+import { checkoutSignatureOk, createHeldOrder, keyId, paymentsOn, releaseHeld } from '../_shared/razorpay.ts';
+import { shipOrder, trackAwb, type Address } from '../_shared/shiprocket.ts';
+
+const db = service();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const PAGE = 50;
+type Ctx = { req: Request; me: Caller; parts: string[]; body: Record<string, unknown>; q: URLSearchParams };
+
+/** The artisan page owned by this person, if any. */
+async function myArtisan(me: Caller) {
+  const { data } = await db.from('artisans').select('id, name, visible, slug').eq('id', me.id).maybeSingle();
+  return data;
+}
+
+/* ---------- public ---------- */
+async function listArtisans(q: URLSearchParams) {
+  let s = db.from('artisans').select('id, slug, name, craft, village, state, bio, avatar, causes, hosts, verified, followers')
+    .eq('visible', true).order('followers', { ascending: false }).order('id').limit(PAGE);
+  if (q.get('craft')) s = s.eq('craft', text(q.get('craft'), 60));
+  if (q.get('state')) s = s.eq('state', text(q.get('state'), 60));
+  if (q.get('cause')) s = s.contains('causes', [text(q.get('cause'), 40)]);
+  const after = Number(q.get('after'));
+  if (Number.isFinite(after) && q.get('after')) s = s.lte('followers', after);
+  const { data, error } = await s;
+  if (error) throw error;
+  return json({ artisans: data, next: data.length === PAGE ? data[data.length - 1].followers : null }, 200);
+}
+
+/* ---------- push tokens ---------- */
+async function pushToken({ req, me, body }: Ctx) {
+  const token = text(body.token, 200);
+  if (!/^Expo(nent)?PushToken\[[\w-]{10,100}\]$/.test(token)) return fail('Invalid push token');
+  if (req.method === 'DELETE') {
+    await db.from('push_tokens').delete().eq('token', token).eq('user_id', me.id);
+    return json({ ok: true });
+  }
+  const platform = ['ios', 'android'].includes(String(body.platform)) ? String(body.platform) : null;
+  const { error } = await db.from('push_tokens').upsert({ token, user_id: me.id, platform, updated_at: new Date().toISOString() });
+  if (error) throw error;
+  await db.from('app_users').update({ push_opt_in: true }).eq('id', me.id);
+  return json({ ok: true });
+}
+
+/* ---------- following ---------- */
+async function follow({ req, me, parts }: Ctx) {
+  const id = parts[1];
+  if (!UUID.test(id)) return fail('Artisan not found', 404);
+  if (id === me.id) return fail('You can’t follow yourself');
+  if (req.method === 'DELETE') {
+    await db.from('follows').delete().eq('patron_id', me.id).eq('artisan_id', id);
+  } else {
+    const { data: a } = await db.from('artisans').select('id').eq('id', id).eq('visible', true).maybeSingle();
+    if (!a) return fail('Artisan not found', 404);
+    const { error } = await db.from('follows').upsert({ patron_id: me.id, artisan_id: id }, { ignoreDuplicates: true });
+    if (error) return error.code === '54000' ? fail('You follow the most artisans allowed', 409) : serverError('follow', error);
+  }
+  const { data } = await db.from('artisans').select('followers').eq('id', id).maybeSingle();
+  return json({ ok: true, followers: data?.followers ?? 0 });
+}
+
+async function following({ me, q }: Ctx) {
+  let s = db.from('follows').select('artisan_id, created_at').eq('patron_id', me.id).order('created_at', { ascending: false }).limit(PAGE);
+  if (q.get('after')) s = s.lt('created_at', text(q.get('after'), 40));
+  const { data, error } = await s;
+  if (error) throw error;
+  return json({ artisans: data.map((r) => r.artisan_id), next: data.length === PAGE ? data[data.length - 1].created_at : null });
+}
+
+async function followers({ me, q }: Ctx) {
+  const a = await myArtisan(me);
+  if (!a) return fail('Not an artisan account', 403);
+  let s = db.from('follows').select('patron_id, created_at').eq('artisan_id', a.id).order('created_at', { ascending: false }).limit(PAGE);
+  if (q.get('after')) s = s.lt('created_at', text(q.get('after'), 40));
+  const { data, error } = await s;
+  if (error) throw error;
+  const { data: names } = await db.from('profiles').select('id, name').in('id', data.map((r) => r.patron_id));
+  const nameOf = new Map((names ?? []).map((n) => [n.id, n.name]));
+  const { data: count } = await db.from('artisans').select('followers').eq('id', a.id).single();
+  return json({
+    count: count?.followers ?? 0,
+    followers: data.map((r) => ({ id: r.patron_id, name: nameOf.get(r.patron_id) || 'A patron', since: r.created_at })),
+    next: data.length === PAGE ? data[data.length - 1].created_at : null,
+  });
+}
+
+/** Queued: the worker sends it in batches. One update per artisan every 12 hours. */
+async function notifyFollowers({ me, body }: Ctx) {
+  const a = await myArtisan(me);
+  if (!a?.visible) return fail('Your page needs to be approved first', 403);
+  const since = new Date(Date.now() - LIMITS.notifyFollowersHours * 3600_000).toISOString();
+  const { count } = await db.from('push_jobs').select('id', { count: 'exact', head: true }).eq('kind', 'followers').eq('artisan_id', a.id).gte('created_at', since);
+  if ((count ?? 0) > 0) return fail('One update every 12 hours', 429);
+  const msg = text(body.body, 140);
+  if (!msg) return fail('Write a short update');
+  const productId = UUID.test(String(body.productId)) ? String(body.productId) : null;
+  const url = body.askToShare ? `/share/${a.slug}` : productId ? `/product/${productId}` : `/artisan/${a.slug}`;
+  const { data: f } = await db.from('artisans').select('followers').eq('id', a.id).single();
+  const { error } = await db.from('push_jobs').insert({ kind: 'followers', artisan_id: a.id, title: text(body.title, 60) || a.name, body: msg, data: { url }, created_by: me.id });
+  if (error) throw error;
+  return json({ sent: f?.followers ?? 0, queued: true });
+}
+
+/* ---------- My Network ---------- */
+async function connection({ req, me, parts }: Ctx) {
+  const key = text(decodeURIComponent(parts[1] ?? ''), 80);
+  if (!key) return fail('Missing person');
+  if (req.method === 'DELETE') await db.from('connections').delete().eq('user_id', me.id).eq('other', key);
+  else {
+    const { error } = await db.from('connections').upsert({ user_id: me.id, other: key }, { ignoreDuplicates: true });
+    if (error) return error.code === '54000' ? fail('You have the most connections allowed', 409) : serverError('connection', error);
+  }
+  return json({ ok: true });
+}
+async function connections({ me }: Ctx) {
+  const { data } = await db.from('connections').select('other').eq('user_id', me.id).order('created_at', { ascending: false }).limit(2000);
+  return json({ connections: (data ?? []).map((r) => r.other) });
+}
+
+/* ---------- requests to artisans ---------- */
+async function newAsk({ me, parts, body }: Ctx) {
+  const id = parts[1];
+  if (!UUID.test(id)) return fail('Artisan not found', 404);
+  const { data: a } = await db.from('artisans').select('id, hosts, visible').eq('id', id).maybeSingle();
+  if (!a?.visible) return fail('Artisan not found', 404);
+  const kind = String(body.kind);
+  if (!['message', 'call', 'meet', 'visit'].includes(kind)) return fail('Unknown request type');
+  if (kind === 'visit' && body.stay && !a.hosts) return fail('This artisan does not host stays yet');
+  if (!(await takeDailySlot(db, me.id, 'ask', LIMITS.asksPerPatron))) return fail('You have sent many requests today. Try again tomorrow.', 429);
+  const t = text(body.text, 1000);
+  const { data, error } = await db.from('asks').insert({ patron_id: me.id, artisan_id: id, kind, text: t, when_text: text(body.when, 60) || null, stay: !!body.stay }).select('id').single();
+  if (error) throw error;
+  const { data: p } = await db.from('profiles').select('name').eq('id', me.id).single();
+  await pushToUser(db, id, `${p?.name || 'A patron'} wrote to you`, t.slice(0, 120) || kind, { url: '/followers' }).catch(() => {});
+  return json({ id: data.id });
+}
+async function myAsks({ me, q }: Ctx) {
+  let s = db.from('asks').select('*').or(`patron_id.eq.${me.id},artisan_id.eq.${me.id}`).order('created_at', { ascending: false }).limit(PAGE);
+  if (q.get('after')) s = s.lt('created_at', text(q.get('after'), 40));
+  const { data, error } = await s;
+  if (error) throw error;
+  return json({ asks: data, next: data.length === PAGE ? data[data.length - 1].created_at : null });
+}
+async function answerAsk({ me, parts, body }: Ctx) {
+  const id = parts[1];
+  if (!UUID.test(id)) return fail('Request not found', 404);
+  const status = String(body.status);
+  if (status !== 'accepted' && status !== 'declined') return fail('Status must be accepted or declined');
+  const { data, error } = await db.from('asks').update({ status, note: text(body.note, 500) || null }).eq('id', id).eq('artisan_id', me.id).select('patron_id').maybeSingle();
+  if (error) throw error;
+  if (!data) return fail('Request not found', 404);
+  const a = await myArtisan(me);
+  await pushToUser(db, data.patron_id, a?.name ?? 'Your artisan', status === 'accepted' ? 'Accepted your request' : 'Can’t make it this time', { url: '/following' }).catch(() => {});
+  return json({ ok: true });
+}
+
+/* ---------- orders and payments ---------- */
+function cleanAddress(a: unknown): Address | null {
+  const x = (a ?? {}) as Record<string, unknown>;
+  const out = {
+    name: text(x.name, 80), line1: text(x.line1, 200), city: text(x.city, 60), state: text(x.state, 60),
+    pincode: text(x.pincode, 10).replace(/\D/g, ''), country: text(x.country, 40) || 'India', phone: text(x.phone, 15).replace(/[^\d+]/g, ''),
+    email: text(x.email, 120) || undefined,
+  };
+  return out.name && out.line1 && out.city && out.pincode.length === 6 && out.phone.replace(/\D/g, '').length >= 10 ? out : null;
+}
+
+async function createOrder({ me, body }: Ctx) {
+  if (!paymentsOn()) return fail('Payments are not switched on yet', 503);
+  const ids = Array.isArray(body.items) ? [...new Set(body.items.map(String))].slice(0, 20) : [];
+  if (!ids.length || ids.some((i) => !UUID.test(i))) return fail('Unknown product');
+  const idemKey = text(body.idemKey, 64);
+  if (idemKey.length < 8) return fail('Missing payment key; update the app');
+  const address = cleanAddress(body.address);
+  if (!address) return fail('Add a full delivery address');
+
+  // A retried tap gets the same Razorpay order, so nobody pays twice.
+  const { data: prior } = await db.from('checkouts').select('*').eq('patron_uid', me.id).eq('idem_key', idemKey).maybeSingle();
+  if (prior?.razorpay_order_id) return json({ orderId: prior.razorpay_order_id, pahunOrderId: prior.id, amount: Number(prior.amount_paise), currency: 'INR', keyId: keyId() });
+  if (!(await takeDailySlot(db, me.id, 'checkout', LIMITS.checkoutsPerPatron))) return fail('Too many payment attempts today. Try again tomorrow.', 429);
+
+  // Prices come from the database, never from the phone.
+  const { data: works, error } = await db.from('works').select('id, artisan_id, title, price_inr, stock, status, artisans!inner(visible, name)').in('id', ids);
+  if (error) throw error;
+  if (works.length !== ids.length || works.some((w) => w.status !== 'live' || w.stock < 1 || !(w.artisans as unknown as { visible: boolean }).visible)) {
+    return fail('Something in your bag is no longer available', 409);
+  }
+  const { data: fee } = await db.from('settings').select('value').eq('key', 'platform_fee_pct').maybeSingle();
+  const feePct = Math.min(Math.max(Number(fee?.value ?? 12), 0), 90);
+  const byArtisan = new Map<string, typeof works>();
+  for (const w of works) byArtisan.set(w.artisan_id, [...(byArtisan.get(w.artisan_id) ?? []), w]);
+  const { data: accts } = await db.from('artisan_accounts').select('artisan_id, razorpay_account').in('artisan_id', [...byArtisan.keys()]);
+  const acct = new Map((accts ?? []).map((a) => [a.artisan_id, a.razorpay_account]));
+  if ([...byArtisan.keys()].some((a) => !acct.get(a))) return fail('One of these artisans can’t take payments yet', 409);
+
+  const amountPaise = works.reduce((n, w) => n + w.price_inr * 100, 0);
+  const { data: co, error: ce } = await db.from('checkouts').upsert({ patron_uid: me.id, idem_key: idemKey, amount_paise: amountPaise }, { onConflict: 'patron_uid,idem_key' }).select().single();
+  if (ce) throw ce;
+  const transfers = [...byArtisan.entries()].map(([artisanId, ws]) => ({
+    account: acct.get(artisanId)!, amountPaise: Math.round(ws.reduce((n, w) => n + w.price_inr * 100, 0) * (1 - feePct / 100)),
+    notes: { pahun_checkout: co.id, artisan: artisanId },
+  }));
+  const rz = await createHeldOrder(amountPaise, co.id.slice(0, 40), transfers);
+  await db.from('checkouts').update({ razorpay_order_id: rz.id }).eq('id', co.id);
+  const { data: p } = await db.from('profiles').select('name, phone, city').eq('id', me.id).single();
+  const gift = body.gift && typeof body.gift === 'object' ? { recipient: text((body.gift as Record<string, unknown>).recipient, 80), message: text((body.gift as Record<string, unknown>).message, 300) } : null;
+  const rows = [...byArtisan.entries()].map(([artisanId, ws], i) => {
+    const amount = ws.reduce((n, w) => n + w.price_inr, 0);
+    return {
+      status: 'awaiting_payment', checkout_id: co.id, patron_uid: me.id, patron_id: me.id, patron_name: p?.name || null, patron_phone: p?.phone || null,
+      city: address.city, artisan_uid: artisanId, artisan_name: (ws[0].artisans as unknown as { name: string }).name, item: ws.map((w) => w.title).join(', ').slice(0, 300),
+      items: ws.map((w) => ({ id: w.id, title: w.title, price_inr: w.price_inr })), amount, amount_paise: amount * 100,
+      artisan_paise: transfers[i].amountPaise, platform_fee: amount - transfers[i].amountPaise / 100, artisan_payout: transfers[i].amountPaise / 100,
+      gift, address, razorpay_order_id: rz.id,
+    };
+  });
+  const { error: oe } = await db.from('orders').insert(rows);
+  if (oe) throw oe;
+  return json({ orderId: rz.id, pahunOrderId: co.id, amount: rz.amount, currency: rz.currency, keyId: keyId() });
+}
+
+async function verifyPayment({ me, body }: Ctx) {
+  const id = String(body.pahunOrderId);
+  if (!UUID.test(id)) return fail('Order not found', 404);
+  const { data: c } = await db.from('checkouts').select('razorpay_order_id, patron_uid').eq('id', id).maybeSingle();
+  if (!c || c.patron_uid !== me.id) return fail('Order not found', 404);
+  const pay = text(body.razorpay_payment_id, 40);
+  if (c.razorpay_order_id !== body.razorpay_order_id || !(await checkoutSignatureOk(c.razorpay_order_id, pay, String(body.razorpay_signature)))) {
+    return fail('Payment could not be verified');
+  }
+  const r = await confirmCheckout(db, id, pay);
+  if (r === 'bad') return fail('Payment has not gone through yet. If money left your account, it will be confirmed or refunded within a day.', 402);
+  return json({ ok: true });
+}
+
+const ORDER_COLS = 'id, created_at, status, item, items, amount, gift, tracking, delivered_at, released_at, artisan_name, artisan_uid, city';
+async function myOrders({ me, q }: Ctx, artisanSide: boolean) {
+  let s = db.from('orders').select(artisanSide ? ORDER_COLS + ', address' : ORDER_COLS)
+    .eq(artisanSide ? 'artisan_uid' : 'patron_uid', me.id).neq('status', 'awaiting_payment').order('created_at', { ascending: false }).limit(PAGE);
+  if (q.get('after')) s = s.lt('created_at', text(q.get('after'), 40));
+  const { data, error } = await s;
+  if (error) throw error;
+  // Artisans see where to ship only once it's paid and not yet shipped: no phone number, ever.
+  const rows = (data as unknown as Record<string, unknown>[]).map((o) => artisanSide && o.address
+    ? { ...o, address: ['new', 'packed'].includes(String(o.status)) ? { name: (o.address as Address).name, city: (o.address as Address).city, pincode: (o.address as Address).pincode } : null }
+    : o);
+  return json({ orders: rows, next: rows.length === PAGE ? rows[rows.length - 1].created_at : null });
+}
+
+async function orderFor(id: string, field: 'patron_uid' | 'artisan_uid', me: Caller) {
+  if (!UUID.test(id)) return null;
+  const { data } = await db.from('orders').select('*').eq('id', id).eq(field, me.id).maybeSingle();
+  return data;
+}
+
+async function confirmDelivery({ me, parts }: Ctx) {
+  const o = await orderFor(parts[1], 'patron_uid', me);
+  if (!o) return fail('Order not found', 404);
+  if (o.released_at) return json({ released: true });
+  if (!['shipped', 'delivered'].includes(o.status)) return fail('Order has not shipped yet', 409);
+  const { data: acct } = await db.from('artisan_accounts').select('razorpay_account').eq('artisan_id', o.artisan_uid).maybeSingle();
+  await releaseHeld(o.razorpay_payment_id, acct?.razorpay_account ?? undefined);
+  await db.from('orders').update({ status: 'delivered', delivered_at: o.delivered_at ?? new Date().toISOString(), released_at: new Date().toISOString() }).eq('id', o.id);
+  return json({ released: true });
+}
+
+async function packed({ me, parts }: Ctx) {
+  if (!UUID.test(parts[2])) return fail('Order not found', 404);
+  const { data } = await db.from('orders').update({ status: 'packed' }).eq('id', parts[2]).eq('artisan_uid', me.id).eq('status', 'new').select('id');
+  return data?.length ? json({ ok: true }) : fail('Order is not ready to pack', 409);
+}
+
+async function ship({ me, parts }: Ctx) {
+  const o = await orderFor(parts[2], 'artisan_uid', me);
+  if (!o || !['new', 'packed'].includes(o.status)) return fail('Order is not ready to ship', 409);
+  if (!o.address) return fail('Order has no delivery address');
+  const { data: acct } = await db.from('artisan_accounts').select('pickup_location').eq('artisan_id', me.id).maybeSingle();
+  if (!acct?.pickup_location) return fail('Pahun hasn’t set up your pickup address yet. Call us.', 409);
+  const ids = ((o.items ?? []) as { id: string }[]).map((i) => i.id);
+  const { data: ws } = await db.from('works').select('id, title, price_inr, dims_cm, weight_kg').in('id', ids);
+  const r = await shipOrder(o.id, ws ?? [], Number(o.amount), !!o.gift, acct.pickup_location, o.address);
+  await db.from('orders').update({ status: 'shipped', shipment_id: r.shipmentId, tracking: r.awb }).eq('id', o.id);
+  await pushToUser(db, o.patron_uid, 'Your piece is on its way', `Shipped with ${r.courier}. Tracking ${r.awb}.`, { url: '/following' }).catch(() => {});
+  return json({ awb: r.awb, courier: r.courier });
+}
+
+async function track({ me, parts }: Ctx) {
+  const awb = text(decodeURIComponent(parts[1] ?? ''), 40);
+  const { count } = await db.from('orders').select('id', { count: 'exact', head: true }).eq('tracking', awb).or(`patron_uid.eq.${me.id},artisan_uid.eq.${me.id}`);
+  if (!count) return fail('Shipment not found', 404);
+  const t = await trackAwb(awb);
+  const acts = t.tracking_data.shipment_track_activities ?? [];
+  return json({ status: acts[0]?.activity ?? 'Booked', events: acts.map((a) => ({ at: a.date, status: a.activity, location: a.location })) });
+}
+
+/* ---------- delete account ---------- */
+async function deleteMe({ me }: Ctx) {
+  // Asks to sign in again: the last sign-in must be in the last 10 minutes.
+  if (!me.lastSignIn || Date.now() - new Date(me.lastSignIn).getTime() > 10 * 60_000) return fail('Please sign in again, then delete your account', 401);
+  const open = ['new', 'packed', 'shipped'];
+  const { count } = await db.from('orders').select('id', { count: 'exact', head: true }).in('status', open).or(`patron_uid.eq.${me.id},artisan_uid.eq.${me.id}`);
+  if (count) return fail('You have an order on its way. You can delete your account once it is delivered.', 409);
+  // Files: the person's uploads in the private bucket.
+  const { data: subs } = await db.from('submissions').select('id').eq('artisan_uid', me.id).limit(1000);
+  for (const s of subs ?? []) {
+    const { data: files } = await db.storage.from('uploads').list(s.id);
+    if (files?.length) await db.storage.from('uploads').remove(files.map((f) => `${s.id}/${f.name}`));
+  }
+  await db.from('submissions').delete().eq('artisan_uid', me.id);
+  await db.from('push_tokens').delete().eq('user_id', me.id);
+  await db.from('push_log').delete().eq('user_id', me.id);
+  // Orders are kept for 8 years for tax law, without the name and phone.
+  await db.from('orders').update({ patron_name: null, patron_phone: null, address: null }).eq('patron_uid', me.id);
+  await db.from('app_activity').delete().eq('user_id', me.id);
+  const { error } = await db.auth.admin.deleteUser(me.id); // profiles, artisan page, follows, asks go with it
+  if (error) throw error;
+  await db.from('app_users').delete().eq('id', me.id);
+  return json({ ok: true });
+}
+
+/* ---------- router ---------- */
+/** "/artisans/<id>/follow" -> "/artisans/:id/follow": the one variable part of each route. */
+function routeOf(p: string[]) {
+  const q = [...p];
+  if ((q[0] === 'artisans' || q[0] === 'orders' || q[0] === 'shipments') && q.length === 3) q[1] = ':id';
+  if ((q[0] === 'connections' || q[0] === 'asks') && q.length === 2) q[1] = ':id';
+  if (q[0] === 'artisan' && q[1] === 'orders' && q.length === 4) q[2] = ':id';
+  return '/' + q.join('/');
+}
+
+Deno.serve(serve(async (req) => {
+  const pre = preflight(req);
+  if (pre) return pre;
+  const url = new URL(req.url);
+  const parts = url.pathname.replace(/^.*?\/api(?=\/|$)/, '').split('/').filter(Boolean);
+  const route = `${req.method} ${routeOf(parts)}`;
+  try {
+    if (route === 'GET /health') return json({ ok: true });
+    if (route === 'GET /artisans') return await listArtisans(url.searchParams);
+
+    const me = await caller(req);
+    if (!me) return fail('Please sign in', 401);
+    let body: Record<string, unknown> = {};
+    if (req.method !== 'GET') {
+      const raw = await req.text();
+      if (raw.length > 64_000) return fail('Request too large', 413);
+      body = raw ? JSON.parse(raw) : {};
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return fail('Send JSON');
+    }
+    const ctx: Ctx = { req, me, parts, body, q: url.searchParams };
+    switch (route) {
+      case 'POST /me/push-token': case 'DELETE /me/push-token': return await pushToken(ctx);
+      case 'POST /artisans/:id/follow': case 'DELETE /artisans/:id/follow': return await follow(ctx);
+      case 'GET /me/following': return await following(ctx);
+      case 'GET /artisan/followers': return await followers(ctx);
+      case 'POST /artisan/notify-followers': return await notifyFollowers(ctx);
+      case 'POST /connections/:id': case 'DELETE /connections/:id': return await connection(ctx);
+      case 'GET /me/connections': return await connections(ctx);
+      case 'POST /artisans/:id/asks': return await newAsk(ctx);
+      case 'GET /me/asks': return await myAsks(ctx);
+      case 'PATCH /asks/:id': return await answerAsk(ctx);
+      case 'POST /orders': return await createOrder(ctx);
+      case 'POST /payments/verify': return await verifyPayment(ctx);
+      case 'GET /me/orders': return await myOrders(ctx, false);
+      case 'GET /artisan/orders': return await myOrders(ctx, true);
+      case 'POST /orders/:id/confirm-delivery': return await confirmDelivery(ctx);
+      case 'POST /artisan/orders/:id/packed': return await packed(ctx);
+      case 'POST /artisan/orders/:id/ship': return await ship(ctx);
+      case 'GET /shipments/:id/track': return await track(ctx);
+      case 'DELETE /me': return await deleteMe(ctx);
+      default: return fail('Not found', 404);
+    }
+  } catch (e) {
+    if (e instanceof SyntaxError) return fail('Send JSON');
+    return serverError(route, e);
+  }
+}));

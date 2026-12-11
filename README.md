@@ -35,11 +35,16 @@ has to press Use and then Publish. Artisans' originals are kept unchanged.
 | Database and staff sign-in | Supabase (`supabase/migrations/`) | Tables `admins`, `crafts`, `submissions`; only people listed in `admins` can read or write |
 | Photos and the published catalogue | Supabase Storage | `content` bucket (public, read by the app), `uploads` bucket (private, artisans' originals) |
 | AI | Supabase Edge Function `ai` | Calls Claude; only staff can use it; the key never reaches the browser |
-| Artisan uploads | Supabase Edge Function `submit` | The app posts uploads here; max 10 photos, 20 uploads per artisan a day |
+| Artisan uploads | Supabase Edge Function `submit` | Signed-in artisans only; up to 6 photos of 5 MB (checked by file contents), 20 uploads a day |
 | Partner applications | Edge Function `apply` | Artisans, delivery partners, agents, advertisers, shops and collectives apply from the app or website; 3 a day per phone |
 | Contact form, NPS, app errors | Edge Function `collect` | Open intake with limits; emails and phone numbers are removed from error reports |
-| Push campaigns | Edge Function `push` | Sends through Expo to people who allowed notifications; staff with the 2-step code only |
-| Deploy | `.github/workflows/admin.yml` | On every push to `main`: applies the database setup, deploys the functions, publishes the admin |
+| Push campaigns | Edge Function `push` | Staff with the 2-step code only; a real send needs a test of that template in the last 24 h, at most 3 a day; sends are queued |
+| The app's server | Edge Function `api` | Artisans, follow, connections, requests, orders, payments, delivery, delete account (replaces the old Node `server/`) |
+| Payments and delivery | `razorpay-webhook`, `shiprocket-webhook`, `jobs` | Razorpay held transfers, auto-release, nightly reconcile; Shiprocket tracking |
+| Queues and watch | `push-worker`, `health-watch` | Sends queued pushes in batches; emails the owner once per problem |
+| Sign-in texts | `sms-hook` | Supabase Send SMS hook through MSG91, 5 texts per phone a day |
+| Checks | `.github/workflows/admin.yml` | Every push and pull request: database set up twice on a blank Postgres, 59 security checks, function type checks and tests |
+| Deploy | `.github/workflows/admin.yml` | Only from Actions → Admin panel → **Run workflow**: applies the database setup, deploys the functions, publishes the admin |
 
 The app reads the catalogue from `<supabase>/storage/v1/object/public/content/crafts/`. The
 first time a staff member signs in, the 47 bundled crafts are copied into Supabase.
@@ -68,9 +73,10 @@ Excel download for each list, sections that fold away, and a part that fails to 
 stop the rest. The page refuses to run inside another site, only connects to Supabase, isn't
 indexed and sends no referrer.
 
-**Who fills the tables.** The Pahun API (`server/` in Pahun-App) writes `app_users`,
-`app_activity`, `orders`, `bookings`, `requests`, `commissions` and `push_tokens` with the
-Supabase service-role key. Until it does, those pages show empty states.
+**Who fills the tables.** Sign-ups fill `profiles` and `app_users` through database triggers;
+the `api` function writes orders, follows, requests and push tokens. Dashboard numbers come
+from ready-made tables (`ops_cache`, `ops_daily_stats`) refreshed by scheduled jobs, so the
+page stays fast at millions of users.
 
 **Not switched on yet:** emails to partners (needs an email service such as Resend), Google
 sign-in (needs a Google Cloud client in Supabase), and staff roles (everyone can do everything).
@@ -93,6 +99,11 @@ answers are samples.
    - `SUPABASE_PROJECT_REF`: the ref from step 1
    - `ANTHROPIC_API_KEY` (optional, turns the AI helpers on): from
      [console.anthropic.com](https://console.anthropic.com) → API keys
+   - Optional, each switches one part on: `RESEND_API_KEY`, `OWNER_EMAIL`, `ALERT_FROM_EMAIL`
+     (alarm emails), `TURNSTILE_SECRET` (website forms), `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`,
+     `SEND_SMS_HOOK_SECRET` (sign-in texts), `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
+     `RAZORPAY_WEBHOOK_SECRET` (payments), `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD`,
+     `SHIPROCKET_WEBHOOK_TOKEN` (delivery), `EXPO_ACCESS_TOKEN` (push). The workflow copies them into Supabase.
 4. **Make Pahun-Admin public** (Settings → General → Change visibility). It holds no keys:
    they live in GitHub secrets and Supabase. Pahun-App stays private.
 5. **GitHub Pages.** Pahun-Admin → Settings → Pages → Source: **GitHub Actions**. Custom domain:
@@ -118,10 +129,13 @@ answers are samples.
 - Claude: roughly 10–40 cents per craft researched and 1–2 cents per upload cleaned.
 - GitHub Pages: free on a public repo.
 
+## Readiness for millions of users
+
+- [docs/new-app-checklist.md](docs/new-app-checklist.md): every checklist item with ✅ / 🟡 / ❌.
+- [docs/load-test.md](docs/load-test.md): the 1-million-user test and how to repeat it.
+- [docs/running-costs.md](docs/running-costs.md) and [docs/breach-plan.md](docs/breach-plan.md).
+
 ## Limits today
 
-- Artisans and followers aren't sent push notifications from the admin yet; that needs the
-  Pahun API (`server/` in Pahun-App). Send a note by phone or WhatsApp for now.
-- An artisan is identified by their display name until artisans sign in through Supabase.
-- Published artisan pieces are written to `content/works/index.json`; the app doesn't show
-  that feed yet.
+- Published artisan pieces go into the `works` table; the app still shows the bundled
+  catalogue until its Explore tab reads `works` (next stage).

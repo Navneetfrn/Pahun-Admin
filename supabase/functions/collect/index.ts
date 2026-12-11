@@ -8,22 +8,27 @@
  * Open like a contact form, with size limits and a per-sender cap. Error reports have
  * email addresses and phone numbers removed before they are stored.
  */
-import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
-import { cors, fail, json } from '../_shared/http.ts';
+import { caller, service } from '../_shared/auth.ts';
+import { clientIp, fail, json, preflight, serve, serverError, text } from '../_shared/http.ts';
+import { LIMITS, takeDailySlot } from '../_shared/limits.ts';
+import { humanCheck } from '../_shared/turnstile.ts';
 
-const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-const text = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
-const TOPICS = ['General', 'Account help', 'Orders', 'Become a partner', 'Advertising', 'Press', 'Privacy'];
+const db = service();
+const TOPICS = ['General', 'Account help', 'Orders', 'Become a partner', 'Advertising', 'Press', 'Privacy', 'Waitlist'];
 const scrub = (s: string) =>
   s.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email]').replace(/\+?\d[\d\s-]{8,}\d/g, '[number]');
 const since = () => new Date(Date.now() - 86_400_000).toISOString();
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+Deno.serve(serve(async (req) => {
+  const pre = preflight(req);
+  if (pre) return pre;
   if (req.method !== 'POST') return fail('Use POST', 405);
   try {
-    const b = await req.json().catch(() => null);
-    if (!b) return fail('Send JSON');
+    const raw = await req.text();
+    if (raw.length > 20_000) return fail('Too long', 413);
+    const b = JSON.parse(raw || 'null');
+    if (!b || typeof b !== 'object') return fail('Send JSON');
+    const ip = clientIp(req);
 
     if (b.kind === 'contact') {
       const message = text(b.message, 4000);
@@ -31,6 +36,8 @@ Deno.serve(async (req) => {
       const phone = text(b.phone, 20).replace(/[^\d+]/g, '');
       if (!message) return fail('Write a message');
       if (!email && !phone) return fail('Add an email or phone so we can reply');
+      if (!(await humanCheck(b.captcha, ip))) return fail('Please tick “I’m not a robot” and try again', 403);
+      if (!(await takeDailySlot(db, ip, 'contact-ip', LIMITS.contactPerIp))) return fail('Thanks, we have your messages and will reply soon.', 429);
       const key = email || phone;
       const { count } = await db.from('contact_messages').select('id', { count: 'exact', head: true })
         .or(`email.eq.${JSON.stringify(key)},phone.eq.${JSON.stringify(key)}`).gte('created_at', since());
@@ -44,7 +51,10 @@ Deno.serve(async (req) => {
     if (b.kind === 'nps') {
       const score = Number(b.score);
       if (!Number.isInteger(score) || score < 0 || score > 10) return fail('Score must be 0 to 10');
-      const userId = text(b.userId, 60) || null;
+      // The person is whoever is signed in, never an id the phone sends.
+      const me = await caller(req);
+      const userId = me?.id ?? null;
+      if (!userId && !(await takeDailySlot(db, ip, 'nps-ip', 5))) return json({ ok: true, dropped: true });
       if (userId) {
         const { count } = await db.from('nps').select('id', { count: 'exact', head: true }).eq('user_id', userId).gte('created_at', new Date(Date.now() - 30 * 86_400_000).toISOString());
         if ((count ?? 0) > 0) return json({ ok: true, duplicate: true });
@@ -57,8 +67,7 @@ Deno.serve(async (req) => {
     if (b.kind === 'error') {
       const message = scrub(text(b.message, 500));
       if (!message) return fail('No message');
-      const { count } = await db.from('app_errors').select('id', { count: 'exact', head: true }).gte('at', new Date(Date.now() - 60_000).toISOString());
-      if ((count ?? 0) >= 300) return json({ ok: true, dropped: true });
+      if (!(await takeDailySlot(db, ip, 'error-ip', LIMITS.errorsPerIp, 50_000))) return json({ ok: true, dropped: true });
       const { error } = await db.from('app_errors').insert({
         platform: text(b.platform, 20) || null, page: text(b.page, 200) || null, version: text(b.version, 30) || null,
         message, details: scrub(text(b.details, 4000)) || null,
@@ -68,7 +77,7 @@ Deno.serve(async (req) => {
     }
     return fail('Unknown kind');
   } catch (e) {
-    console.error(e);
-    return fail('Could not save that. Please try again.', 500);
+    if (e instanceof SyntaxError) return fail('Send JSON');
+    return serverError('collect', e);
   }
-});
+}));
