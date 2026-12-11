@@ -3,6 +3,21 @@
 -- timed jobs each finish in well under a minute. Rules from the New app checklist.
 -- Safe to run again: the deploy workflow applies every migration on each run.
 
+/* ---------- extensions the timed jobs need (off on a new Supabase project) ---------- */
+-- Only where the server offers them, so the blank-database test without them still runs.
+do $$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    create extension if not exists pg_cron;
+  end if;
+  if exists (select 1 from pg_available_extensions where name = 'pg_net') then
+    create extension if not exists pg_net with schema extensions;
+  end if;
+  if exists (select 1 from pg_available_extensions where name = 'supabase_vault') then
+    create extension if not exists supabase_vault with schema vault;
+  end if;
+end $$;
+
 /* ---------- ready-made numbers for the admin ---------- */
 create table if not exists public.ops_cache (
   key text primary key,
