@@ -1,0 +1,39 @@
+{
+ "id": "pashmina",
+ "story": "Pashmina comes from the fine undercoat of goats that live in the high, cold plains of Ladakh. In Kashmir, women hand-spin the wool on a wooden wheel and men weave it on hand looms. Some shawls are then embroidered for months. The GI tag protects shawls that are hand-spun and hand-woven.",
+ "steps": [
+  "Fibre is combed from the goats",
+  "It is cleaned and hand-spun",
+  "Yarn is woven on a hand loom",
+  "Shawls may be embroidered"
+ ],
+ "materials": [
+  "Changthangi goat fibre",
+  "Spinning wheel (yinder)",
+  "Hand loom"
+ ],
+ "wiki": "Pashmina",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Pashmina",
+   "https://en.wikipedia.org/wiki/Pashmina"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/pashmina.jpg",
+   "credit": "Unknown Kashmiri weaver",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "source": "https://commons.wikimedia.org/wiki/File:Mandala_Chandar,_Kashmir_1840.jpg"
+  }
+ ]
+}

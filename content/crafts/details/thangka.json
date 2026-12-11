@@ -1,0 +1,31 @@
+{
+ "id": "thangka",
+ "story": "Thangka are Buddhist paintings on cloth, used in teaching and meditation. Painters follow strict grids and proportions for each deity, and use mineral colours and gold. Training takes many years, often in monasteries.",
+ "steps": [
+  "Cotton is stretched and primed",
+  "A grid fixes the proportions",
+  "Mineral colours are layered",
+  "Gold is added and the piece is framed in silk"
+ ],
+ "materials": [
+  "Cotton canvas",
+  "Mineral pigments",
+  "Gold"
+ ],
+ "wiki": "Thangka",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Thangka",
+   "https://en.wikipedia.org/wiki/Thangka"
+  ]
+ ],
+ "photos": []
+}

@@ -1,0 +1,31 @@
+{
+ "id": "bidri",
+ "story": "Bidriware is made from an alloy of zinc and copper, cast and engraved, then inlaid with silver wire or sheet. The piece is rubbed with a paste of soil from the old Bidar fort, which turns the metal deep black and leaves the silver bright. The craft grew under the Bahmani sultans.",
+ "steps": [
+  "Zinc and copper are cast in a mould",
+  "Designs are engraved with a chisel",
+  "Silver is hammered into the grooves",
+  "Fort soil paste blackens the metal"
+ ],
+ "materials": [
+  "Zinc-copper alloy",
+  "Silver",
+  "Soil from Bidar fort"
+ ],
+ "wiki": "Bidriware",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Bidriware",
+   "https://en.wikipedia.org/wiki/Bidriware"
+  ]
+ ],
+ "photos": []
+}

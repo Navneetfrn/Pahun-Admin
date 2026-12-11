@@ -1,0 +1,639 @@
+{
+ "version": 1,
+ "crafts": [
+  {
+   "id": "madhubani",
+   "name": "Madhubani painting",
+   "state": "Bihar",
+   "region": "Mithila region, Bihar",
+   "category": "Painting",
+   "gi": "yes",
+   "status": "Widely practised",
+   "sc": "g",
+   "tags": [
+    "women"
+   ],
+   "img": "tree",
+   "summary": "Bold line paintings from Mithila, first made on mud walls by women.",
+   "photo": "img/madhubani.jpg"
+  },
+  {
+   "id": "manjusha",
+   "name": "Manjusha painting",
+   "state": "Bihar",
+   "region": "Bhagalpur, Bihar",
+   "category": "Painting",
+   "gi": "yes",
+   "status": "Declining",
+   "sc": "m",
+   "tags": [
+    "women"
+   ],
+   "summary": "Scroll-like paintings that tell the folk tale of Bihula and Bishahari."
+  },
+  {
+   "id": "sikki",
+   "name": "Sikki grass craft",
+   "state": "Bihar",
+   "region": "Madhubani and Sitamarhi, Bihar",
+   "category": "Grass & cane",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "g",
+   "tags": [
+    "women",
+    "eco"
+   ],
+   "summary": "Golden grass woven into boxes, dolls and baskets.",
+   "photo": "img/sikki.jpg"
+  },
+  {
+   "id": "pattachitra",
+   "name": "Pattachitra",
+   "state": "Odisha",
+   "region": "Raghurajpur, Puri, Odisha",
+   "category": "Painting",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "m",
+   "tags": [],
+   "img": "c_patta",
+   "summary": "Cloth paintings of Jagannath and the epics, with fine borders.",
+   "photo": "img/pattachitra.jpg"
+  },
+  {
+   "id": "sambalpuri",
+   "name": "Sambalpuri ikat",
+   "state": "Odisha",
+   "region": "Bargarh and Sambalpur, Odisha",
+   "category": "Textile",
+   "gi": "yes",
+   "status": "Widely practised",
+   "sc": "g",
+   "tags": [],
+   "summary": "Tie-dyed ikat saris where the pattern is dyed into the thread before weaving."
+  },
+  {
+   "id": "tarakasi",
+   "name": "Silver filigree (Tarakasi)",
+   "state": "Odisha",
+   "region": "Cuttack, Odisha",
+   "category": "Metal",
+   "gi": "yes",
+   "status": "Declining",
+   "sc": "m",
+   "tags": [],
+   "summary": "Lace-like jewellery and ornaments made from fine silver wire.",
+   "photo": "img/tarakasi.jpg"
+  },
+  {
+   "id": "kalamkari",
+   "name": "Kalamkari",
+   "state": "Andhra Pradesh",
+   "region": "Srikalahasti and Machilipatnam, Andhra Pradesh",
+   "category": "Textile",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "g",
+   "tags": [
+    "eco"
+   ],
+   "img": "c_kalam",
+   "summary": "Pen-drawn and block-printed cloth dyed with plant colours."
+  },
+  {
+   "id": "kondapalli",
+   "name": "Kondapalli toys",
+   "state": "Andhra Pradesh",
+   "region": "Kondapalli, NTR district, Andhra Pradesh",
+   "category": "Wood & toys",
+   "gi": "yes",
+   "status": "Declining",
+   "sc": "m",
+   "tags": [],
+   "summary": "Light softwood toys of village life, painted in bright colours.",
+   "photo": "img/kondapalli.jpg"
+  },
+  {
+   "id": "etikoppaka",
+   "name": "Etikoppaka toys",
+   "state": "Andhra Pradesh",
+   "region": "Etikoppaka, Anakapalli, Andhra Pradesh",
+   "category": "Wood & toys",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "m",
+   "tags": [
+    "eco"
+   ],
+   "summary": "Smooth lacquered wooden toys coloured with natural dyes."
+  },
+  {
+   "id": "bluepottery",
+   "name": "Blue pottery",
+   "state": "Rajasthan",
+   "region": "Jaipur, Rajasthan",
+   "category": "Clay & pottery",
+   "gi": "yes",
+   "status": "Declining",
+   "sc": "m",
+   "tags": [],
+   "img": "c_blue",
+   "summary": "Cobalt-blue glazed ware made from quartz paste, not clay."
+  },
+  {
+   "id": "bagru",
+   "name": "Bagru print",
+   "state": "Rajasthan",
+   "region": "Bagru, Jaipur, Rajasthan",
+   "category": "Textile",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "m",
+   "tags": [
+    "eco"
+   ],
+   "summary": "Hand block printing with earthy natural colours.",
+   "photo": "img/bagru.jpg"
+  },
+  {
+   "id": "molela",
+   "name": "Molela terracotta",
+   "state": "Rajasthan",
+   "region": "Molela, Rajsamand, Rajasthan",
+   "category": "Clay & pottery",
+   "gi": "yes",
+   "status": "Declining",
+   "sc": "m",
+   "tags": [],
+   "summary": "Clay plaques of folk deities made for village shrines."
+  },
+  {
+   "id": "bandhani",
+   "name": "Bandhani",
+   "state": "Gujarat",
+   "region": "Kutch and Jamnagar, Gujarat",
+   "category": "Textile",
+   "gi": "yes",
+   "status": "Widely practised",
+   "sc": "g",
+   "tags": [
+    "women"
+   ],
+   "summary": "Tie-dye made from thousands of tiny knots.",
+   "photo": "img/bandhani.jpg"
+  },
+  {
+   "id": "rogan",
+   "name": "Rogan painting",
+   "state": "Gujarat",
+   "region": "Nirona, Kutch, Gujarat",
+   "category": "Painting",
+   "gi": "check",
+   "status": "Endangered",
+   "sc": "r",
+   "tags": [],
+   "summary": "Paintings made with a thick castor-oil paste, drawn with a metal stick."
+  },
+  {
+   "id": "patola",
+   "name": "Patan patola",
+   "state": "Gujarat",
+   "region": "Patan, Gujarat",
+   "category": "Textile",
+   "gi": "yes",
+   "status": "Endangered",
+   "sc": "r",
+   "tags": [],
+   "summary": "Double ikat silk where both warp and weft are dyed before weaving."
+  },
+  {
+   "id": "kutchembroidery",
+   "name": "Kutch embroidery",
+   "state": "Gujarat",
+   "region": "Kutch, Gujarat",
+   "category": "Embroidery",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "g",
+   "tags": [
+    "women"
+   ],
+   "summary": "Mirror work and bright thread embroidery by women of Kutch.",
+   "photo": "img/kutchembroidery.jpg"
+  },
+  {
+   "id": "warli",
+   "name": "Warli painting",
+   "state": "Maharashtra",
+   "region": "Dahanu and Palghar, Maharashtra",
+   "category": "Painting",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "g",
+   "tags": [
+    "tribal"
+   ],
+   "summary": "White stick-figure paintings of village life on earth walls."
+  },
+  {
+   "id": "paithani",
+   "name": "Paithani",
+   "state": "Maharashtra",
+   "region": "Paithan and Yeola, Maharashtra",
+   "category": "Textile",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "g",
+   "tags": [],
+   "summary": "Silk saris with gold borders and peacock and parrot motifs."
+  },
+  {
+   "id": "gond",
+   "name": "Gond painting",
+   "state": "Madhya Pradesh",
+   "region": "Patangarh, Dindori, Madhya Pradesh",
+   "category": "Painting",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "g",
+   "tags": [
+    "tribal"
+   ],
+   "summary": "Dotted and lined paintings of the forest, animals and spirits."
+  },
+  {
+   "id": "chanderi",
+   "name": "Chanderi weaving",
+   "state": "Madhya Pradesh",
+   "region": "Chanderi, Ashoknagar, Madhya Pradesh",
+   "category": "Textile",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "g",
+   "tags": [],
+   "summary": "Sheer, light saris with small gold motifs."
+  },
+  {
+   "id": "bagh",
+   "name": "Bagh print",
+   "state": "Madhya Pradesh",
+   "region": "Bagh, Dhar, Madhya Pradesh",
+   "category": "Textile",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "m",
+   "tags": [
+    "eco"
+   ],
+   "summary": "Red and black block prints, washed in the Baghini river."
+  },
+  {
+   "id": "dhokra",
+   "name": "Dhokra metal casting",
+   "state": "Chhattisgarh",
+   "region": "Bastar and Kondagaon, Chhattisgarh",
+   "category": "Metal",
+   "gi": "yes",
+   "status": "Declining",
+   "sc": "m",
+   "tags": [
+    "tribal"
+   ],
+   "img": "c_dhokra",
+   "summary": "Brass figures made by the lost-wax method, over 4,000 years old."
+  },
+  {
+   "id": "bastariron",
+   "name": "Bastar wrought iron",
+   "state": "Chhattisgarh",
+   "region": "Kondagaon, Bastar, Chhattisgarh",
+   "category": "Metal",
+   "gi": "check",
+   "status": "Declining",
+   "sc": "m",
+   "tags": [
+    "tribal"
+   ],
+   "summary": "Hand-forged iron figures of animals, lamps and deities."
+  },
+  {
+   "id": "sohrai",
+   "name": "Sohrai and Khovar painting",
+   "state": "Jharkhand",
+   "region": "Hazaribagh, Jharkhand",
+   "category": "Painting",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "m",
+   "tags": [
+    "women",
+    "tribal"
+   ],
+   "summary": "Wall paintings by women for harvest and weddings."
+  },
+  {
+   "id": "channapatna",
+   "name": "Channapatna toys",
+   "state": "Karnataka",
+   "region": "Channapatna, Ramanagara, Karnataka",
+   "category": "Wood & toys",
+   "gi": "yes",
+   "status": "Declining",
+   "sc": "m",
+   "tags": [
+    "eco"
+   ],
+   "img": "c_channa",
+   "summary": "Glossy lacquered wooden toys from the \"toy town\" of Karnataka."
+  },
+  {
+   "id": "bidri",
+   "name": "Bidriware",
+   "state": "Karnataka",
+   "region": "Bidar, Karnataka",
+   "category": "Metal",
+   "gi": "yes",
+   "status": "Endangered",
+   "sc": "r",
+   "tags": [],
+   "summary": "Black metal ware inlaid with shining silver."
+  },
+  {
+   "id": "mysorepainting",
+   "name": "Mysore painting",
+   "state": "Karnataka",
+   "region": "Mysuru, Karnataka",
+   "category": "Painting",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "m",
+   "tags": [],
+   "summary": "Fine paintings of gods with soft colours and gold leaf.",
+   "photo": "img/mysorepainting.jpg"
+  },
+  {
+   "id": "tanjore",
+   "name": "Thanjavur painting",
+   "state": "Tamil Nadu",
+   "region": "Thanjavur, Tamil Nadu",
+   "category": "Painting",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "g",
+   "tags": [],
+   "summary": "Rich paintings of gods with gold foil and glass stones."
+  },
+  {
+   "id": "kanchipuram",
+   "name": "Kanchipuram silk",
+   "state": "Tamil Nadu",
+   "region": "Kanchipuram, Tamil Nadu",
+   "category": "Textile",
+   "gi": "yes",
+   "status": "Widely practised",
+   "sc": "g",
+   "tags": [],
+   "summary": "Heavy silk saris with contrasting borders and temple motifs."
+  },
+  {
+   "id": "aranmula",
+   "name": "Aranmula kannadi",
+   "state": "Kerala",
+   "region": "Aranmula, Pathanamthitta, Kerala",
+   "category": "Metal",
+   "gi": "yes",
+   "status": "Endangered",
+   "sc": "r",
+   "tags": [],
+   "summary": "A mirror made of polished metal, not glass."
+  },
+  {
+   "id": "pochampally",
+   "name": "Pochampally ikat",
+   "state": "Telangana",
+   "region": "Bhoodan Pochampally, Telangana",
+   "category": "Textile",
+   "gi": "yes",
+   "status": "Widely practised",
+   "sc": "g",
+   "tags": [],
+   "summary": "Geometric ikat saris from Telangana's silk city."
+  },
+  {
+   "id": "cheriyal",
+   "name": "Cheriyal scroll painting",
+   "state": "Telangana",
+   "region": "Cheriyal, Siddipet, Telangana",
+   "category": "Painting",
+   "gi": "yes",
+   "status": "Endangered",
+   "sc": "r",
+   "tags": [],
+   "summary": "Long story scrolls painted for travelling storytellers.",
+   "photo": "img/cheriyal.jpg"
+  },
+  {
+   "id": "nirmal",
+   "name": "Nirmal toys and paintings",
+   "state": "Telangana",
+   "region": "Nirmal, Telangana",
+   "category": "Wood & toys",
+   "gi": "yes",
+   "status": "Declining",
+   "sc": "m",
+   "tags": [],
+   "summary": "Softwood toys and paintings with a gold-tinted finish."
+  },
+  {
+   "id": "chikankari",
+   "name": "Chikankari",
+   "state": "Uttar Pradesh",
+   "region": "Lucknow, Uttar Pradesh",
+   "category": "Embroidery",
+   "gi": "yes",
+   "status": "Widely practised",
+   "sc": "g",
+   "tags": [
+    "women"
+   ],
+   "summary": "Delicate white-on-white embroidery from Lucknow."
+  },
+  {
+   "id": "banarasi",
+   "name": "Banarasi brocade",
+   "state": "Uttar Pradesh",
+   "region": "Varanasi, Uttar Pradesh",
+   "category": "Textile",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "m",
+   "tags": [],
+   "summary": "Silk brocades with gold and silver floral patterns.",
+   "photo": "img/banarasi.jpg"
+  },
+  {
+   "id": "moradabad",
+   "name": "Moradabad brassware",
+   "state": "Uttar Pradesh",
+   "region": "Moradabad, Uttar Pradesh",
+   "category": "Metal",
+   "gi": "yes",
+   "status": "Declining",
+   "sc": "m",
+   "tags": [],
+   "summary": "Engraved and enamelled brass from the \"brass city\"."
+  },
+  {
+   "id": "aipan",
+   "name": "Aipan",
+   "state": "Uttarakhand",
+   "region": "Kumaon, Uttarakhand",
+   "category": "Painting",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "m",
+   "tags": [
+    "women"
+   ],
+   "summary": "Ritual floor and wall art in white on red earth."
+  },
+  {
+   "id": "kantha",
+   "name": "Kantha embroidery",
+   "state": "West Bengal",
+   "region": "Birbhum and across West Bengal",
+   "category": "Embroidery",
+   "gi": "yes",
+   "status": "Widely practised",
+   "sc": "g",
+   "tags": [
+    "women",
+    "eco"
+   ],
+   "summary": "Running-stitch embroidery that turns old cloth into something new."
+  },
+  {
+   "id": "bankura",
+   "name": "Bankura terracotta horse",
+   "state": "West Bengal",
+   "region": "Panchmura, Bankura, West Bengal",
+   "category": "Clay & pottery",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "m",
+   "tags": [],
+   "summary": "Long-necked clay horses offered at village shrines."
+  },
+  {
+   "id": "muga",
+   "name": "Muga silk",
+   "state": "Assam",
+   "region": "Brahmaputra valley, Assam",
+   "category": "Textile",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "g",
+   "tags": [
+    "women"
+   ],
+   "summary": "Golden silk found only in Assam, which grows brighter with age."
+  },
+  {
+   "id": "longpi",
+   "name": "Longpi pottery",
+   "state": "Manipur",
+   "region": "Longpi, Ukhrul, Manipur",
+   "category": "Clay & pottery",
+   "gi": "check",
+   "status": "Practised",
+   "sc": "m",
+   "tags": [
+    "tribal",
+    "eco"
+   ],
+   "summary": "Black stone pottery shaped by hand, without a wheel."
+  },
+  {
+   "id": "thangka",
+   "name": "Thangka painting",
+   "state": "Sikkim",
+   "region": "Rumtek and Gangtok, Sikkim",
+   "category": "Painting",
+   "gi": "check",
+   "status": "Practised",
+   "sc": "m",
+   "tags": [],
+   "summary": "Buddhist scroll paintings made to fixed proportions."
+  },
+  {
+   "id": "pashmina",
+   "name": "Kashmir pashmina",
+   "state": "Jammu & Kashmir",
+   "region": "Srinagar, Jammu & Kashmir",
+   "category": "Textile",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "m",
+   "tags": [],
+   "summary": "Soft shawls hand-spun from the fine wool of Changthangi goats.",
+   "photo": "img/pashmina.jpg"
+  },
+  {
+   "id": "phulkari",
+   "name": "Phulkari",
+   "state": "Punjab",
+   "region": "Patiala and across Punjab",
+   "category": "Embroidery",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "m",
+   "tags": [
+    "women"
+   ],
+   "summary": "Bright silk-floss flower embroidery on handspun cloth."
+  },
+  {
+   "id": "kullu",
+   "name": "Kullu shawl",
+   "state": "Himachal Pradesh",
+   "region": "Kullu valley, Himachal Pradesh",
+   "category": "Textile",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "g",
+   "tags": [],
+   "summary": "Woollen shawls with bright geometric borders."
+  },
+  {
+   "id": "chamba",
+   "name": "Chamba rumal",
+   "state": "Himachal Pradesh",
+   "region": "Chamba, Himachal Pradesh",
+   "category": "Embroidery",
+   "gi": "yes",
+   "status": "Endangered",
+   "sc": "r",
+   "tags": [
+    "women"
+   ],
+   "summary": "Embroidered handkerchiefs that look the same on both sides.",
+   "photo": "img/chamba.jpg"
+  },
+  {
+   "id": "nagashawl",
+   "name": "Naga shawl",
+   "state": "Nagaland",
+   "region": "Across Nagaland",
+   "category": "Textile",
+   "gi": "yes",
+   "status": "Practised",
+   "sc": "m",
+   "tags": [
+    "women",
+    "tribal"
+   ],
+   "summary": "Woven shawls whose patterns show the wearer's tribe and status."
+  }
+ ]
+}

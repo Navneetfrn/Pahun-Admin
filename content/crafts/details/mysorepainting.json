@@ -1,0 +1,39 @@
+{
+ "id": "mysorepainting",
+ "story": "Mysore painting grew under the Wodeyar kings. Painters use fine brushes and soft colours to paint gods and scenes from the epics, with raised gesso work covered in gold leaf. Compared with Tanjore painting, the gold is lighter and the line work more delicate.",
+ "steps": [
+  "Paper is pasted on cloth and wood",
+  "A gesso paste raises the ornaments",
+  "Gold leaf is laid on the gesso",
+  "Fine details are painted in watercolour"
+ ],
+ "materials": [
+  "Paper and wood board",
+  "Gesso",
+  "Gold leaf"
+ ],
+ "wiki": "Mysore_painting",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Mysore painting",
+   "https://en.wikipedia.org/wiki/Mysore_painting"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/mysorepainting.jpg",
+   "credit": "Durgada Krishnappa",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "source": "https://commons.wikimedia.org/wiki/File:Mysore_Painting.jpg"
+  }
+ ]
+}

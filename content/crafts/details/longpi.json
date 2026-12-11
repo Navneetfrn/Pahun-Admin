@@ -1,0 +1,31 @@
+{
+ "id": "longpi",
+ "story": "Tangkhul Naga potters in Longpi grind black serpentine stone with brown clay, shape pots by hand with no wheel, and fire them in a bonfire. While still hot the pots are rubbed with leaves that give them their shine. They can go on a stove and in an oven.",
+ "steps": [
+  "Black stone and clay are ground and mixed",
+  "Pots are hand-moulded",
+  "Pieces are fired in an open fire",
+  "Hot pots are polished with leaves"
+ ],
+ "materials": [
+  "Serpentine stone",
+  "Weathered clay",
+  "Machi leaves"
+ ],
+ "wiki": "Longpi_pottery",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Longpi pottery",
+   "https://en.wikipedia.org/wiki/Longpi_pottery"
+  ]
+ ],
+ "photos": []
+}

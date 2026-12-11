@@ -1,0 +1,39 @@
+{
+ "id": "bagru",
+ "story": "Chhipa families in Bagru print cloth with carved wooden blocks. They use a resist of clay, called dabu, and natural colours like iron rust black and turmeric. The printed cloth is dried in the sun on open ground, which gives Bagru its earthy reds and blacks.",
+ "steps": [
+  "Cloth is washed and treated with harda",
+  "Blocks are dipped and pressed by hand",
+  "Clay resist protects parts from dye",
+  "Cloth is dyed, washed and sun-dried"
+ ],
+ "materials": [
+  "Cotton cloth",
+  "Carved teak blocks",
+  "Clay, rust, alum and plant dyes"
+ ],
+ "wiki": "Bagru_print",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Bagru print",
+   "https://en.wikipedia.org/wiki/Bagru_print"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/bagru.jpg",
+   "credit": "Anildiggiwal",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Woman_doing_Block_Printing_at_Bagru_village,_Jaipur,_India.jpg"
+  }
+ ]
+}

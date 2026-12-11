@@ -1,0 +1,39 @@
+{
+ "id": "kutchembroidery",
+ "story": "Women of many Kutch communities, such as the Rabari, Ahir and Jat, embroider clothes and wall hangings with bright thread and small mirrors. Each community has its own stitches and motifs, so the work can tell you where the maker comes from. It was once made mainly for a bride's dowry.",
+ "steps": [
+  "Design is drawn or worked from memory",
+  "Mirrors are fixed with a frame of stitches",
+  "Fill stitches cover the motifs",
+  "Edges are finished by hand"
+ ],
+ "materials": [
+  "Cotton cloth",
+  "Silk and cotton thread",
+  "Small mirrors"
+ ],
+ "wiki": "Kutch_embroidery",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Kutch embroidery",
+   "https://en.wikipedia.org/wiki/Kutch_embroidery"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/kutchembroidery.jpg",
+   "credit": "Jainamishra",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Antique_Kutch_Embroidery.jpg"
+  }
+ ]
+}

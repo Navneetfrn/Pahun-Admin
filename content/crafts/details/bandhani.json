@@ -1,0 +1,39 @@
+{
+ "id": "bandhani",
+ "story": "In bandhani, tiny points of cloth are pinched and tied with thread before dyeing. When the threads are removed the cloth is covered in small dots that form patterns. Women often do the tying, sometimes growing a long fingernail to lift the cloth. A single sari can hold many thousands of knots.",
+ "steps": [
+  "Design is marked on cloth",
+  "Tiny points are lifted and tied with thread",
+  "Cloth is dyed, lightest colour first",
+  "Knots are opened to reveal the dots"
+ ],
+ "materials": [
+  "Cotton or silk",
+  "Thread",
+  "Dyes"
+ ],
+ "wiki": "Bandhani",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Bandhani",
+   "https://en.wikipedia.org/wiki/Bandhani"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/bandhani.jpg",
+   "credit": "Mandayamr",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "source": "https://commons.wikimedia.org/wiki/File:Bandhani_print_open.JPG"
+  }
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "id": "chamba",
+ "story": "Chamba rumals are square cloths embroidered by women with scenes from the epics and court life, drawn first by miniature painters. A double satin stitch makes the work look the same on both sides. They were used to cover gifts at weddings.",
+ "steps": [
+  "A painter draws the outline",
+  "Silk thread is dyed",
+  "Double satin stitch fills the design",
+  "Both sides are checked to match"
+ ],
+ "materials": [
+  "Muslin or khaddar",
+  "Untwisted silk thread"
+ ],
+ "wiki": "Chamba_Rumal",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Chamba Rumal",
+   "https://en.wikipedia.org/wiki/Chamba_Rumal"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/chamba.jpg",
+   "credit": "LACMA textile collection",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "source": "https://commons.wikimedia.org/wiki/File:Chamba_Rumal_.jpg"
+  }
+ ]
+}

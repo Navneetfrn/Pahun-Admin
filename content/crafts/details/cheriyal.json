@@ -1,0 +1,39 @@
+{
+ "id": "cheriyal",
+ "story": "Cheriyal scrolls are long painted cloths, panel after panel, that storytellers unrolled while singing stories from the epics and community legends. The Nakashi family of painters keeps the craft alive. Faces are round, backgrounds are bright red, and each panel is framed with a floral band.",
+ "steps": [
+  "Khadi is coated with clay, rice starch and gum",
+  "Figures are sketched panel by panel",
+  "Red background is filled first",
+  "Outlines are drawn in black"
+ ],
+ "materials": [
+  "Khadi cloth",
+  "Natural colours",
+  "Squirrel-hair brushes"
+ ],
+ "wiki": "Cheriyal_scroll_painting",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Cheriyal scroll painting",
+   "https://en.wikipedia.org/wiki/Cheriyal_scroll_painting"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/cheriyal.jpg",
+   "credit": "Rangan Datta Wiki",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Cherial_1.jpg"
+  }
+ ]
+}

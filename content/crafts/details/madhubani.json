@@ -1,0 +1,39 @@
+{
+ "id": "madhubani",
+ "story": "For centuries women in Mithila painted the walls of their homes for weddings and festivals. In the late 1960s, during a drought, artists began painting on paper so the work could be sold, and it travelled the world. Scenes show gods, the sun and moon, fish, peacocks and the Tree of Life, with no empty space left on the page.",
+ "steps": [
+  "Paper is washed with cow dung and dried",
+  "The outline is drawn freehand with a bamboo nib",
+  "Colours from turmeric, indigo, flowers and soot are filled in",
+  "A double border is painted to finish"
+ ],
+ "materials": [
+  "Handmade paper or cloth",
+  "Bamboo twigs and nibs",
+  "Natural pigments"
+ ],
+ "wiki": "Madhubani_art",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Madhubani art",
+   "https://en.wikipedia.org/wiki/Madhubani_art"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/madhubani.jpg",
+   "credit": "toyin adepoju",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Madhubani_Mahavidyas.jpg"
+  }
+ ]
+}

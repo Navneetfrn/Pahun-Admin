@@ -1,0 +1,39 @@
+{
+ "id": "banarasi",
+ "story": "Banarasi saris are woven with silk and zari in rich floral and leaf patterns influenced by Mughal design. A complex sari can take weeks on a hand loom. Weaving in Varanasi has been hit hard by power looms, and many families have left the trade.",
+ "steps": [
+  "Design is punched into cards for the loom",
+  "Silk is warped and set up",
+  "Zari is woven in as extra weft",
+  "Floats are trimmed by hand"
+ ],
+ "materials": [
+  "Silk",
+  "Zari",
+  "Jacquard hand loom"
+ ],
+ "wiki": "Banarasi_sari",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Banarasi sari",
+   "https://en.wikipedia.org/wiki/Banarasi_sari"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/banarasi.jpg",
+   "credit": "Unknown author",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "source": "https://commons.wikimedia.org/wiki/File:%27Sari%27_from_Varanasi_(north-central_India),_silk_and_gold-wrapped_silk_yarn_with_supplementary_weft_brocade.jpg"
+  }
+ ]
+}

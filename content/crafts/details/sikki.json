@@ -1,0 +1,39 @@
+{
+ "id": "sikki",
+ "story": "Sikki is a wild golden grass that grows in the wetlands of north Bihar. Women dry it, dye some of it, and coil and stitch it with a needle into lidded boxes, animal figures and toys. Sikki boxes are part of a bride's gifts in Mithila.",
+ "steps": [
+  "Grass is cut, dried and split",
+  "Some stalks are dyed in bright colours",
+  "Stalks are coiled around a core of munj grass",
+  "Coils are stitched into shape with a needle"
+ ],
+ "materials": [
+  "Sikki grass",
+  "Munj grass",
+  "Natural and fabric dyes"
+ ],
+ "wiki": "Sikki_grass_craft",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Sikki grass craft",
+   "https://en.wikipedia.org/wiki/Sikki_grass_craft"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/sikki.jpg",
+   "credit": "Alokprasad",
+   "licence": "CC-BY-SA-3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+   "source": "https://en.wikipedia.org/wiki/File:Sikki_grass_craft.jpg"
+  }
+ ]
+}

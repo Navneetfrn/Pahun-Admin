@@ -1,0 +1,31 @@
+{
+ "id": "rogan",
+ "story": "Rogan art uses a paste made by boiling castor oil for hours and mixing it with colour. The painter lifts a thread of paste with a metal stylus and lays it on cloth without touching the surface. Half a design is painted, then the cloth is folded to print a mirror image. Only a few families still practise it.",
+ "steps": [
+  "Castor oil is boiled into a thick paste",
+  "Pigment is mixed into the paste",
+  "Paste is drawn on cloth with a stylus",
+  "Cloth is folded to mirror the design"
+ ],
+ "materials": [
+  "Castor oil",
+  "Mineral pigments",
+  "Metal stylus"
+ ],
+ "wiki": "Rogan_painting",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Rogan painting",
+   "https://en.wikipedia.org/wiki/Rogan_painting"
+  ]
+ ],
+ "photos": []
+}

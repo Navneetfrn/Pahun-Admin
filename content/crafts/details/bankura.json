@@ -1,0 +1,31 @@
+{
+ "id": "bankura",
+ "story": "The terracotta horses of Panchmura are tall, with long necks and pricked ears. Villagers offer them to local gods when a wish comes true. Potters make the parts on the wheel and join them by hand before firing them in a red or black finish.",
+ "steps": [
+  "Parts are thrown on the wheel",
+  "Head, neck and legs are joined by hand",
+  "The horse is dried and coated with slip",
+  "It is fired red or smoked black"
+ ],
+ "materials": [
+  "River clay",
+  "Potter's wheel",
+  "Wood-fired kiln"
+ ],
+ "wiki": "Bankura_horse",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Bankura horse",
+   "https://en.wikipedia.org/wiki/Bankura_horse"
+  ]
+ ],
+ "photos": []
+}

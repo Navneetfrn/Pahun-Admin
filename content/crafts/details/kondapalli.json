@@ -1,0 +1,39 @@
+{
+ "id": "kondapalli",
+ "story": "Kondapalli toys are carved from a soft local wood called tella poniki. Families in the village carve figures of farmers, animals, gods and the famous Dashavatara set, join the parts with tamarind gum and paint them in bright colours. They are a favourite for the Sankranti doll display.",
+ "steps": [
+  "Soft tella poniki wood is carved",
+  "Parts are joined with tamarind paste",
+  "Figures are smoothed and primed",
+  "Bright colours are painted by hand"
+ ],
+ "materials": [
+  "Tella poniki wood",
+  "Tamarind-seed paste",
+  "Paints"
+ ],
+ "wiki": "Kondapalli_Toys",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Kondapalli Toys",
+   "https://en.wikipedia.org/wiki/Kondapalli_Toys"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/kondapalli.jpg",
+   "credit": "Adityamadhav83",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Kondapalli_toys_at_a_house_in_Vijayawada.jpg"
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "id": "aranmula",
+ "story": "Aranmula kannadi is a mirror made from a secret alloy of copper and tin, polished for days until it reflects perfectly. Unlike a glass mirror, the image comes from the front surface, so there is no double reflection. Only a few families in Aranmula know how to make it.",
+ "steps": [
+  "Metal alloy is melted and cast",
+  "The cast disc is ground flat",
+  "It is polished for many days",
+  "The mirror is set in a brass frame"
+ ],
+ "materials": [
+  "Copper and tin alloy",
+  "Clay moulds",
+  "Polishing cloth and oil"
+ ],
+ "wiki": "Aranmula_kannadi",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Aranmula kannadi",
+   "https://en.wikipedia.org/wiki/Aranmula_kannadi"
+  ]
+ ],
+ "photos": []
+}

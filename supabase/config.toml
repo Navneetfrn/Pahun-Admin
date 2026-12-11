@@ -1,0 +1,8 @@
+# Settings for the Supabase CLI (`supabase functions deploy`, `supabase db push`).
+[functions.ai]
+# Checked inside the function: the caller must be signed in and listed in public.admins.
+verify_jwt = false
+
+[functions.submit]
+# Artisan uploads from the app. Open to the app; everything lands in the review queue.
+verify_jwt = false

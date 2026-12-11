@@ -1,0 +1,31 @@
+{
+ "id": "bastariron",
+ "story": "Lohar blacksmiths of Bastar heat scrap iron and hammer it into figures without moulds or welding. Lamps, deer, horses and village deities are made by cutting, bending and twisting the hot metal. A coat of varnish keeps them from rusting.",
+ "steps": [
+  "Scrap iron is heated in a forge",
+  "It is hammered flat and cut",
+  "Parts are bent and twisted into shape",
+  "The piece is cleaned and varnished"
+ ],
+ "materials": [
+  "Scrap iron",
+  "Forge and hammer",
+  "Varnish"
+ ],
+ "wiki": "Bastar_iron_craft",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Bastar iron craft",
+   "https://en.wikipedia.org/wiki/Bastar_iron_craft"
+  ]
+ ],
+ "photos": []
+}

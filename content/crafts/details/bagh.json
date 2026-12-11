@@ -1,0 +1,31 @@
+{
+ "id": "bagh",
+ "story": "Bagh print is a hand block print in red and black on white, using natural dyes. Printers in the town of Bagh say the minerals of the Baghini river give the colours their depth. Patterns are geometric and floral, many taken from the carvings of old monuments.",
+ "steps": [
+  "Cloth is treated with myrobalan",
+  "Blocks print iron and alum mordants",
+  "Cloth is boiled with alizarin and dhawda flowers",
+  "It is washed in the river and dried"
+ ],
+ "materials": [
+  "Cotton",
+  "Wooden blocks",
+  "Alum, iron, alizarin"
+ ],
+ "wiki": "Bagh_print",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Bagh print",
+   "https://en.wikipedia.org/wiki/Bagh_print"
+  ]
+ ],
+ "photos": []
+}

@@ -1,0 +1,39 @@
+{
+ "id": "pattachitra",
+ "story": "Pattachitra means painting on cloth. Painters, known as chitrakars, in the heritage village of Raghurajpur near Puri have made it for centuries, closely linked to the Jagannath temple. They prepare their own canvas with chalk and tamarind gum and their own colours from stones, conch shell and lamp black.",
+ "steps": [
+  "Cloth is coated with chalk and tamarind-seed gum",
+  "The border is painted first",
+  "Figures are filled in with mineral colours",
+  "The finished piece is lacquered to protect it"
+ ],
+ "materials": [
+  "Cotton cloth or palm leaf",
+  "Conch-shell white, lamp black, stone colours",
+  "Tamarind gum"
+ ],
+ "wiki": "Pattachitra",
+ "sources": [
+  [
+   "GI Registry public search",
+   "https://search.ipindia.gov.in/GIRPublicSearch/"
+  ],
+  [
+   "PARI library: Compendium of handicrafts and handlooms under GI",
+   "https://ruralindiaonline.org/hi/library/resource/a-compendium-of-indian-handicrafts-handlooms-covered-under-geographical-indications-gi/"
+  ],
+  [
+   "Wikipedia: Pattachitra",
+   "https://en.wikipedia.org/wiki/Pattachitra"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/pattachitra.jpg",
+   "credit": "Satya Narayan Baral",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Odisha_Pattachitara_Depicting_Unconditional_Love_between_Radha_Krushna.jpg"
+  }
+ ]
+}
