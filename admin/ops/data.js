@@ -1,0 +1,283 @@
+/* Data layer for the ops page. Live mode talks to Supabase (tables and functions in
+   supabase/migrations/*_ops.sql); demo mode runs on generated sample data in this browser.
+   Both return the same shapes, so the page doesn't care which one it has. */
+import { makeDemo, computeDaily, computeTiles, computeKpis, computeMonths, activityOf, segmentIds, isoDay } from './demo.js';
+import { bandOf, PARTNER_TYPES, PAID_TYPES } from './model.js';
+
+const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
+const authErr = (m) => Object.assign(new Error(m), { auth: true });
+
+/* ---------- live ---------- */
+async function live({ supabaseUrl, supabaseAnonKey }) {
+  const { createClient } = await import(SUPABASE_JS);
+  const sb = createClient(supabaseUrl, supabaseAnonKey);
+  let session = (await sb.auth.getSession()).data.session;
+  const must = ({ data, error }) => {
+    if (error) {
+      if (error.code === '42501' || /JWT|authenticator|permission denied/i.test(error.message)) throw authErr(error.message);
+      throw new Error(error.message);
+    }
+    return data;
+  };
+  const all = (t, order = 'created_at') => sb.from(t).select('*').order(order, { ascending: false }).limit(5000).then(must);
+  const patch = (t, id, p, key = 'id') => sb.from(t).update(p).eq(key, id).select().single().then(must);
+  const rpc = (f, a) => sb.rpc(f, a).then(must);
+  const signed = async (paths) => {
+    if (!paths.length) return [];
+    const r = must(await sb.storage.from('uploads').createSignedUrls(paths, 3600));
+    return r.map((x) => x.signedUrl);
+  };
+
+  return {
+    mode: 'live',
+    base: supabaseUrl,
+    /* sign-in: password, staff check, then the 6-digit code */
+    async state() {
+      session = (await sb.auth.getSession()).data.session;
+      if (!session) return { step: 'signin' };
+      if (!must(await sb.rpc('is_admin'))) return { step: 'notadmin', email: session.user.email };
+      const aal = must(await sb.auth.mfa.getAuthenticatorAssuranceLevel());
+      if (aal.currentLevel === 'aal2') return { step: 'in', email: session.user.email };
+      const f = must(await sb.auth.mfa.listFactors());
+      const totp = (f.totp || []).find((x) => x.status === 'verified');
+      return totp ? { step: 'code', factorId: totp.id } : { step: 'enroll' };
+    },
+    async signIn(email, password) { session = must(await sb.auth.signInWithPassword({ email: email.trim(), password })).session; },
+    async enroll() {
+      const f = must(await sb.auth.mfa.listFactors());
+      for (const x of f.all || []) if (x.status !== 'verified') await sb.auth.mfa.unenroll({ factorId: x.id });
+      const r = must(await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Pahun ops ${new Date().toISOString().slice(0, 10)}` }));
+      return { factorId: r.id, qr: r.totp.qr_code, secret: r.totp.secret };
+    },
+    async verify(factorId, code) {
+      const c = must(await sb.auth.mfa.challenge({ factorId }));
+      must(await sb.auth.mfa.verify({ factorId, challengeId: c.id, code: code.replace(/\D/g, '') }));
+      session = (await sb.auth.getSession()).data.session;
+    },
+    async signOut() { await sb.auth.signOut({ scope: 'local' }); session = null; },
+    async me() {
+      const rows = must(await sb.from('admins').select('name').ilike('email', session.user.email));
+      return { name: rows[0]?.name || session.user.email, email: session.user.email };
+    },
+
+    tiles: () => rpc('ops_tiles'),
+    daily: (days) => rpc('ops_daily', { p_days: days }),
+    kpis: (month) => rpc('ops_kpis', { p_month: month }),
+    months: () => rpc('ops_months'),
+    saveMonth: (row) => sb.from('monthly_numbers').upsert({ ...row, updated_by: session.user.email, updated_at: new Date().toISOString() }).select().single().then(must),
+    users: (o) => rpc('ops_users', { p_q: o.q || '', p_status: o.status || '', p_band: o.band || '', p_role: o.role || '', p_sort: o.sort || 'newest', p_page: o.page || 0, p_size: o.size || 50 }),
+    nps: () => all('nps'),
+
+    partners: () => all('partners'),
+    async partnerExtra(p) {
+      const events = must(await sb.from('partner_events').select('*').eq('partner_id', p.id).order('at', { ascending: false }));
+      const urls = await signed((p.docs || []).map((d) => d.path));
+      return { events, docUrls: urls };
+    },
+    savePartner: (id, p) => (id ? patch('partners', id, p) : sb.from('partners').insert({ ...p, source: 'staff' }).select().single().then(must)),
+    async uploadDoc(partnerId, file) {
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const path = `partners/${partnerId}/staff-${Date.now()}.${ext}`;
+      must(await sb.storage.from('uploads').upload(path, file, { contentType: file.type }));
+      return path;
+    },
+    agents: () => rpc('ops_agents'),
+    commissions: () => all('commissions'),
+    payCommission: (id, ref, amount) => patch('commissions', id, { status: 'paid', paid_ref: ref, amount }),
+
+    orders: () => all('orders'),
+    setOrder: (id, p) => patch('orders', id, p),
+    bookings: () => all('bookings'),
+    setBooking: (id, p) => patch('bookings', id, p),
+    requests: () => all('requests'),
+    setRequest: (id, p) => patch('requests', id, p),
+    contacts: () => all('contact_messages'),
+    setContact: (id, p) => patch('contact_messages', id, { ...p, handled_by: session.user.email, handled_at: new Date().toISOString() }),
+
+    async settings() { return Object.fromEntries(must(await sb.from('settings').select('*')).map((r) => [r.key, Number(r.value)])); },
+    setSetting: (key, value) => sb.from('settings').upsert({ key, value }).select().single().then(must),
+
+    templates: () => sb.from('push_templates').select('*').order('builtin', { ascending: false }).order('name').then(must),
+    saveTemplate: (t) => (t.id ? patch('push_templates', t.id, { ...t, updated_at: new Date().toISOString() }) : sb.from('push_templates').insert(t).select().single().then(must)),
+    deleteTemplate: (id) => sb.from('push_templates').delete().eq('id', id).eq('builtin', false).then(must),
+    segmentSizes: () => rpc('ops_segment_sizes'),
+    async sendPush(templateId, test) {
+      const { data, error } = await sb.functions.invoke('push', { body: { templateId, test } });
+      if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch {} throw new Error(m); }
+      return data;
+    },
+    sends: () => sb.from('push_sends').select('*').order('at', { ascending: false }).limit(30).then(must),
+
+    errors: () => sb.from('app_errors').select('*').order('at', { ascending: false }).limit(1000).then(must),
+    audit: () => sb.from('audit_log').select('*').order('at', { ascending: false }).limit(1000).then(must),
+    reminders: () => all('reminders'),
+    saveReminder: (r) => (r.id ? patch('reminders', r.id, r) : sb.from('reminders').insert(r).select().single().then(must)),
+    deleteReminder: (id) => sb.from('reminders').delete().eq('id', id).then(must),
+    /** Counts used for new-activity alerts. */
+    async pulse() {
+      const c = async (t, col, v) => (await sb.from(t).select('id', { count: 'exact', head: true }).eq(col, v)).count ?? 0;
+      const [partners, contacts, requests, orders, users] = await Promise.all([c('partners', 'status', 'pending'), c('contact_messages', 'status', 'new'), c('requests', 'status', 'new'), c('orders', 'status', 'new'), sb.from('app_users').select('id', { count: 'exact', head: true }).then((r) => r.count ?? 0)]);
+      return { partners, contacts, requests, orders, users };
+    },
+  };
+}
+
+/* ---------- demo ---------- */
+function demo() {
+  const D = makeDemo();
+  const me = 'demo@pahun.in';
+  const later = (v) => new Promise((r) => setTimeout(() => r(structuredClone(v)), 120));
+  const log = (what, row_id, action, old, nw) => D.audit.unshift({ id: (D.audit[0]?.id || 0) + 1, at: new Date().toISOString(), by: me, what, row_id: String(row_id), action, old, new: nw });
+  const find = (list, id) => { const r = list.find((x) => x.id === id); if (!r) throw new Error('Not found'); return r; };
+  const update = (what, list, id, p) => { const r = find(list, id); const old = structuredClone(r); Object.assign(r, p); log(what, id, 'update', old, structuredClone(r)); return later(r); };
+
+  return {
+    mode: 'demo',
+    base: '',
+    state: async () => ({ step: 'in', email: me }),
+    async signIn() {}, async enroll() {}, async verify() {}, async signOut() {},
+    me: async () => ({ name: 'You (demo)', email: me }),
+
+    tiles: () => later(computeTiles(D)),
+    daily: (days) => later(computeDaily(D, days)),
+    kpis: (month) => later(computeKpis(D, month)),
+    months: () => later(computeMonths(D)),
+    async saveMonth(row) {
+      for (const k of ['spend', 'installs', 'revenue', 'mrr', 'paying', 'new_paying']) if (row[k] != null && row[k] < 0) throw new Error('Numbers can’t be negative');
+      const i = D.monthly.findIndex((x) => x.month === row.month);
+      const old = i >= 0 ? structuredClone(D.monthly[i]) : null;
+      const nw = { ...row, updated_by: me };
+      if (i >= 0) D.monthly[i] = nw; else D.monthly.push(nw);
+      log('monthly_numbers', row.month, old ? 'update' : 'insert', old, nw);
+      return later(nw);
+    },
+    async users(o) {
+      const q = (o.q || '').toLowerCase();
+      const withA = D.users.map((u) => ({ ...u, activity: activityOf(u), band: bandOf(u.spend) }));
+      const counts = {}; for (const u of withA) counts[u.activity] = (counts[u.activity] || 0) + 1;
+      let f = withA.filter((u) => (!q || [u.name, u.email, u.phone, u.city].some((v) => String(v || '').toLowerCase().includes(q)))
+        && (!o.status || u.activity === o.status || (o.status === 'nudge' && u.activity !== 'active'))
+        && (!o.band || u.band === o.band) && (!o.role || u.role === o.role));
+      const by = { value: (u) => -u.spend, days: (u) => -u.active_days, recent: (u) => -Date.parse(u.last_active_at), name: (u) => u.name, newest: (u) => -Date.parse(u.joined_at) }[o.sort || 'newest'];
+      f = f.sort((a, b) => { const x = by(a); const y = by(b); return typeof x === 'string' ? x.localeCompare(y) : x - y; });
+      const size = o.size || 50;
+      return later({ total: f.length, counts, rows: f.slice((o.page || 0) * size, (o.page || 0) * size + size), updatedAt: new Date().toISOString() });
+    },
+    nps: () => later([...D.nps].sort((a, b) => b.created_at.localeCompare(a.created_at))),
+
+    partners: () => later([...D.partners].sort((a, b) => b.created_at.localeCompare(a.created_at))),
+    partnerExtra: (p) => later({ events: D.events.filter((e) => e.partner_id === p.id).sort((a, b) => b.at.localeCompare(a.at)), docUrls: (p.docs || []).map((d) => (d.path.startsWith('data:') ? d.path : `../${d.path}`)) }),
+    async savePartner(id, p) {
+      if (!id) {
+        const row = { id: crypto.randomUUID(), status: 'pending', details: {}, docs: [], checks: {}, payout: null, code: null, note: null, staff_note: null, reviewed_by: null, reviewed_at: null, ...p, source: 'staff', created_at: new Date().toISOString() };
+        D.partners.unshift(row);
+        D.events.push({ partner_id: row.id, at: row.created_at, by: me, action: 'applied', to_status: 'pending' });
+        log('partners', row.id, 'insert', null, row);
+        return later(row);
+      }
+      const r = find(D.partners, id); const old = structuredClone(r);
+      if (p.status && p.status !== r.status) {
+        if (p.status === 'approved' && r.type === 'agent' && !r.code) p.code = `PAH${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+        Object.assign(p, { reviewed_by: me, reviewed_at: new Date().toISOString() });
+        D.events.push({ partner_id: id, at: new Date().toISOString(), by: me, action: 'status', from_status: r.status, to_status: p.status, note: p.note ?? r.note });
+      } else if ('staff_note' in p && p.staff_note !== r.staff_note) D.events.push({ partner_id: id, at: new Date().toISOString(), by: me, action: 'staff note', note: p.staff_note });
+      Object.assign(r, p);
+      log('partners', id, 'update', old, structuredClone(r));
+      return later(r);
+    },
+    async uploadDoc(partnerId, file) { return new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(file); }); },
+    agents: () => later(D.partners.filter((p) => p.type === 'agent').map((p) => {
+      const refs = D.users.filter((u) => p.code && u.referred_by === p.code);
+      const cs = D.commissions.filter((c) => c.agent_code === p.code);
+      const sum = (s) => cs.filter((c) => (s ? c.status === s : c.status !== 'reversed')).reduce((a, c) => a + c.amount, 0);
+      return { id: p.id, code: p.code, referred: refs.length, activeRef: refs.filter((u) => activityOf(u) === 'active').length, payingRef: refs.filter((u) => u.orders > 0).length, earned: sum(), due: sum('due'), paid: sum('paid') };
+    })),
+    commissions: () => later([...D.commissions].sort((a, b) => b.created_at.localeCompare(a.created_at))),
+    async payCommission(id, ref, amount) {
+      const c = find(D.commissions, id);
+      if (c.amount !== amount) throw new Error('The amount changed. Reload and check before paying.');
+      const a = D.partners.find((p) => p.code === c.agent_code && p.type === 'agent');
+      if (!a || a.status !== 'approved') throw new Error('Pay only approved agents');
+      if (!a.checks?.payout) throw new Error('Check the agent’s payout account on their partner page first');
+      if (!ref) throw new Error('Add the payment reference');
+      return update('commissions', D.commissions, id, { status: 'paid', paid_ref: ref, paid_at: new Date().toISOString() });
+    },
+
+    orders: () => later([...D.orders].sort((a, b) => b.created_at.localeCompare(a.created_at))),
+    async setOrder(id, p) {
+      const o = find(D.orders, id);
+      if (p.status === 'paid_out' && o.status !== 'paid_out') {
+        const a = D.partners.find((x) => x.id === o.artisan_id);
+        if (!a || a.status !== 'approved') throw new Error('Pay out only to an approved artisan');
+        if (!a.checks?.payout) throw new Error('Check the artisan’s payout account on their partner page first');
+        if (!p.payout_ref) throw new Error('Add the payout transaction reference');
+        p.paid_out_at = new Date().toISOString();
+      }
+      if (p.status === 'shipped' && p.delivery_id && !D.partners.some((x) => x.id === p.delivery_id && x.type === 'delivery' && x.status === 'approved')) throw new Error('Choose an approved delivery partner');
+      if (p.status === 'cancelled') D.commissions.filter((c) => c.order_id === id && c.status === 'due').forEach((c) => { c.status = 'reversed'; });
+      return update('orders', D.orders, id, p);
+    },
+    bookings: () => later([...D.bookings].sort((a, b) => b.created_at.localeCompare(a.created_at))),
+    setBooking: (id, p) => update('bookings', D.bookings, id, p),
+    requests: () => later([...D.requests].sort((a, b) => b.created_at.localeCompare(a.created_at))),
+    setRequest: (id, p) => update('requests', D.requests, id, p),
+    contacts: () => later([...D.contacts].sort((a, b) => b.created_at.localeCompare(a.created_at))),
+    setContact: (id, p) => update('contact_messages', D.contacts, id, { ...p, handled_by: me, handled_at: new Date().toISOString() }),
+
+    settings: () => later(D.settings),
+    async setSetting(key, value) {
+      const lim = { platform_fee_pct: [0, 90, 'Platform fee must be 0 to 90%'], booking_fee: [0, 5000, 'Booking fee must be ₹0 to ₹5,000'], agent_commission_pct: [0, 50, 'Agent commission must be 0 to 50%'] }[key];
+      if (lim && (value < lim[0] || value > lim[1])) throw new Error(lim[2]);
+      log('settings', key, 'update', { value: D.settings[key] }, { value });
+      D.settings[key] = value;
+      return later({ key, value });
+    },
+
+    templates: () => later(D.templates),
+    async saveTemplate(t) {
+      if (t.title.length > 65 || t.body.length > 180) throw new Error('Title up to 65 and message up to 180 characters');
+      if (t.id) return update('push_templates', D.templates, t.id, t);
+      const row = { ...t, id: crypto.randomUUID(), builtin: false };
+      D.templates.push(row); log('push_templates', row.id, 'insert', null, row);
+      return later(row);
+    },
+    async deleteTemplate(id) { const t = find(D.templates, id); if (t.builtin) throw new Error('Built-in templates can’t be deleted'); D.templates = D.templates.filter((x) => x.id !== id); log('push_templates', id, 'delete', t, null); return later(true); },
+    segmentSizes: () => later(Object.fromEntries(['everyone', 'patrons', 'artisans', 'new7', 'no_orders', 'one_two', 'no_city', 'inactive14', 'big_spenders'].map((s) => [s, segmentIds(D, s).length]))),
+    async sendPush(templateId, test) {
+      const t = find(D.templates, templateId);
+      if (!test && !t.active) throw new Error('Switch this template on first');
+      if (!test && D.sends.filter((s) => !s.test && Date.parse(s.at) > Date.now() - 86_400_000).length >= 3) throw new Error('Already 3 sends today. Try again tomorrow.');
+      const people = test ? 1 : segmentIds(D, t.segment).length;
+      const s = { id: crypto.randomUUID(), at: new Date().toISOString(), template_name: t.name, segment: test ? 'test' : t.segment, test, people, delivered: 0, status: 'sending', by: me };
+      D.sends.unshift(s); log('push_sends', s.id, 'insert', null, s);
+      const tick = setInterval(() => { s.delivered = Math.min(people, s.delivered + Math.ceil(people / 4)); if (s.delivered >= people) { s.delivered = Math.round(people * 0.97) || people; s.status = 'done'; clearInterval(tick); } }, 1500);
+      return later({ id: s.id, people });
+    },
+    sends: () => later(D.sends),
+
+    errors: () => later(D.errors.sort((a, b) => b.at.localeCompare(a.at))),
+    audit: () => later(D.audit),
+    reminders: () => later(D.reminders),
+    async saveReminder(r) {
+      if (r.id) return update('reminders', D.reminders, r.id, r);
+      const row = { ...r, id: crypto.randomUUID(), created_at: new Date().toISOString(), done: false };
+      D.reminders.unshift(row); log('reminders', row.id, 'insert', null, row);
+      return later(row);
+    },
+    async deleteReminder(id) { const r = find(D.reminders, id); D.reminders = D.reminders.filter((x) => x.id !== id); log('reminders', id, 'delete', r, null); return later(true); },
+    pulse: () => later({ partners: D.partners.filter((p) => p.status === 'pending').length, contacts: D.contacts.filter((c) => c.status === 'new').length, requests: D.requests.filter((r) => r.status === 'new').length, orders: D.orders.filter((o) => o.status === 'new').length, users: D.users.length }),
+    /** demo only: pretend something new arrived, to show the alerts */
+    simulate() {
+      const n = { id: crypto.randomUUID(), created_at: new Date().toISOString(), name: 'Test Sender', email: 'test@example.com', phone: null, topic: 'General', message: 'Hello from the demo. This message just arrived.', status: 'new' };
+      D.contacts.unshift(n);
+    },
+  };
+}
+
+export async function connect() {
+  let cfg = {};
+  try { cfg = (await import('../config.js')).default || {}; } catch {}
+  if (cfg.supabaseUrl && cfg.supabaseAnonKey) return live(cfg);
+  return demo();
+}
+export { PARTNER_TYPES, PAID_TYPES, isoDay };

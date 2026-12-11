@@ -88,6 +88,7 @@ function shell(active, content) {
       nav('crafts', 'Craft catalogue', 'crafts'),
       nav('review', 'Review queue', 'review', pending),
       nav('settings', 'Settings', 'settings'),
+      h('a', { class: 'nav', href: 'ops/', style: 'color:inherit;text-decoration:none' }, icon('review'), h('span', { class: 'lbl' }, 'Operations')),
       h('div', { class: 'grow' }),
       h('div', { class: 'who' }, h('div', {}, S.me?.name || ''), S.api.mode === 'live' ? h('button', { class: 'btn ghost sm', onclick: () => { S.api.logout(); start(); } }, 'Sign out') : h('span', { class: 'mute' }, 'Demo mode')),
     ),

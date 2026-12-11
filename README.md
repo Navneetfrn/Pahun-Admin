@@ -36,14 +36,48 @@ has to press Use and then Publish. Artisans' originals are kept unchanged.
 | Photos and the published catalogue | Supabase Storage | `content` bucket (public, read by the app), `uploads` bucket (private, artisans' originals) |
 | AI | Supabase Edge Function `ai` | Calls Claude; only staff can use it; the key never reaches the browser |
 | Artisan uploads | Supabase Edge Function `submit` | The app posts uploads here; max 10 photos, 20 uploads per artisan a day |
-| Deploy | `.github/workflows/admin.yml` | On every push to `main`: applies the database setup, deploys both functions, publishes the admin |
+| Partner applications | Edge Function `apply` | Artisans, delivery partners, agents, advertisers, shops and collectives apply from the app or website; 3 a day per phone |
+| Contact form, NPS, app errors | Edge Function `collect` | Open intake with limits; emails and phone numbers are removed from error reports |
+| Push campaigns | Edge Function `push` | Sends through Expo to people who allowed notifications; staff with the 2-step code only |
+| Deploy | `.github/workflows/admin.yml` | On every push to `main`: applies the database setup, deploys the functions, publishes the admin |
 
 The app reads the catalogue from `<supabase>/storage/v1/object/public/content/crafts/`. The
 first time a staff member signs in, the 47 bundled crafts are copied into Supabase.
 
+## Operations page (admin.pahun.in/ops)
+
+Built from the admin feature template. Staff sign in with their password **and a 6-digit
+authenticator code** (Supabase MFA); the database refuses every read and change without both.
+
+| Module | What staff can do |
+| --- | --- |
+| Dashboard | Total users (+ today), active today and returning, active in 7 days, orders, custom requests, patrons by amount spent; growth charts for 7 / 30 / 90 days or a year, with a daily table |
+| Metrics & numbers | 15 KPIs (CAC, CPI, activation, DAU, DAU/MAU, D1/D7/D30 retention, churn, paid conversion, ARPU, MRR, LTV, LTV/CAC, payback, NPS, referral coefficient); monthly numbers form and 12-month table; NPS answers |
+| Users | Paged list with search, sort, activity filter (active, slowing, inactive, getting started, need a nudge), spend filter, call / WhatsApp / email, Excel export |
+| Partners & approvals | Every partner type in one list with filters and tiles; each application has type-specific details, papers, payout account, a "before approving" checklist, ask for more, reject, suspend, re-approve, staff note and history; duplicate-phone warning |
+| Agents | Referral code issued on approval; referred people, paying customers, earned / to pay / paid; commission rate; mark commission paid (only to an approved agent with a checked payout account) |
+| Orders | New → Packed → Shipped → Delivered → Paid out, or Cancelled; assign a delivery partner; mark paid; pay out the artisan with a reference (database blocks it unless the artisan and their payout account are checked); Pahun fee setting |
+| Bookings | Workshops and studio visits: find an artisan or an outside host, mark paid, done, cancel; booking fee |
+| Custom requests, Inbox | Made-to-order leads with status; website messages with reply by email, close and reopen |
+| Push campaigns | Templates with a phone preview and character limits, audiences with live sizes, test to me, send (confirm first), switch off, sent history |
+| Logs | App errors (last 24 h count) and every staff change, old → new, written by the database and not editable |
+| Reminders, Settings | Owner to-dos due on a date or at a number of users; dark theme; desktop alerts for new activity |
+
+Everywhere: refreshes every minute, alerts for new applications / messages / requests / sign-ups,
+Excel download for each list, sections that fold away, and a part that fails to load doesn't
+stop the rest. The page refuses to run inside another site, only connects to Supabase, isn't
+indexed and sends no referrer.
+
+**Who fills the tables.** The Pahun API (`server/` in Pahun-App) writes `app_users`,
+`app_activity`, `orders`, `bookings`, `requests`, `commissions` and `push_tokens` with the
+Supabase service-role key. Until it does, those pages show empty states.
+
+**Not switched on yet:** emails to partners (needs an email service such as Resend), Google
+sign-in (needs a Google Cloud client in Supabase), and staff roles (everyone can do everything).
+
 ## Try it without Supabase
 
-Open `admin/index.html` from any web host: when `admin/config.js` is empty it runs in **demo
+Open `admin/index.html` (or `admin/ops/`) from any web host: when `admin/config.js` is empty it runs in **demo
 mode** with the real 47-craft catalogue and four sample uploads, kept in that browser only. AI
 answers are samples.
 
@@ -71,6 +105,8 @@ answers are samples.
 8. **Staff accounts.** Supabase → Authentication → Users → Add user (email + password, tick
    Auto confirm). Then Table editor → `admins` → Insert row with the same email and a name. Or
    in SQL editor: `insert into admins (email, name) values ('someone@pahun.in', 'Asha');`
+   The first time someone opens admin.pahun.in/ops they scan a QR code with Google
+   Authenticator, Microsoft Authenticator or Authy; after that they type the 6-digit code.
 9. **The app (Pahun-App repo).** Set these for the web build (Netlify) and in EAS for the store builds:
    `EXPO_PUBLIC_SUPABASE_URL` = `https://<ref>.supabase.co` and
    `EXPO_PUBLIC_SUPABASE_ANON_KEY` = the publishable key from Supabase → Project Settings → API

@@ -6,3 +6,15 @@ verify_jwt = false
 [functions.submit]
 # Artisan uploads from the app. Open to the app; everything lands in the review queue.
 verify_jwt = false
+
+[functions.apply]
+# Partner applications from the app or website. Open like a sign-up form; staff approve.
+verify_jwt = false
+
+[functions.collect]
+# Website contact form, in-app NPS survey and app error reports. Open, with limits.
+verify_jwt = false
+
+[functions.push]
+# Push campaigns. Checked inside: staff signed in with their authenticator code.
+verify_jwt = false

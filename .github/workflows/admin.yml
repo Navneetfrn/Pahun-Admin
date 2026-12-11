@@ -73,6 +73,9 @@ jobs:
         run: |
           supabase functions deploy ai --remote="$REF" --no-verify-jwt --use-api --yes
           supabase functions deploy submit --remote="$REF" --no-verify-jwt --use-api --yes
+          supabase functions deploy apply --remote="$REF" --no-verify-jwt --use-api --yes
+          supabase functions deploy collect --remote="$REF" --no-verify-jwt --use-api --yes
+          supabase functions deploy push --remote="$REF" --no-verify-jwt --use-api --yes
 
       - name: Store the Anthropic key
         env:
