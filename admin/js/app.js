@@ -667,6 +667,7 @@ async function start() {
   fill(root, h('div', { class: 'login' }, h('div', { class: 'row mute' }, h('span', { class: 'spin' }), 'Opening the admin…')));
   S.api = await connect();
   if (!S.api.signedIn()) return render(loginView());
+  if (S.api.needsCode && (await S.api.needsCode())) return;
   try {
     S.me = await S.api.me();
     await refresh();

@@ -53,11 +53,11 @@ alter table public.submissions enable row level security;
 -- Only staff can read or change anything. Artisan uploads arrive through the `submit` Edge
 -- Function, which uses the service role. The app reads published crafts from public storage.
 drop policy if exists "staff read staff" on public.admins;
-create policy "staff read staff" on public.admins for select to authenticated using (public.is_admin());
+create policy "staff read staff" on public.admins for select to authenticated using ((select public.is_admin()));
 drop policy if exists "staff manage crafts" on public.crafts;
-create policy "staff manage crafts" on public.crafts for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "staff manage crafts" on public.crafts for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 drop policy if exists "staff manage submissions" on public.submissions;
-create policy "staff manage submissions" on public.submissions for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "staff manage submissions" on public.submissions for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
 -- Storage: `content` is public (what the app reads), `uploads` is private (artisans' originals).
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -68,13 +68,13 @@ on conflict (id) do update set public = excluded.public, file_size_limit = exclu
 
 drop policy if exists "staff read files" on storage.objects;
 create policy "staff read files" on storage.objects for select to authenticated
-  using (bucket_id in ('content', 'uploads') and public.is_admin());
+  using (bucket_id in ('content', 'uploads') and (select public.is_admin()));
 drop policy if exists "staff add files" on storage.objects;
 create policy "staff add files" on storage.objects for insert to authenticated
-  with check (bucket_id in ('content', 'uploads') and public.is_admin());
+  with check (bucket_id in ('content', 'uploads') and (select public.is_admin()));
 drop policy if exists "staff change files" on storage.objects;
 create policy "staff change files" on storage.objects for update to authenticated
-  using (bucket_id in ('content', 'uploads') and public.is_admin());
+  using (bucket_id in ('content', 'uploads') and (select public.is_admin()));
 drop policy if exists "staff delete files" on storage.objects;
 create policy "staff delete files" on storage.objects for delete to authenticated
-  using (bucket_id in ('content', 'uploads') and public.is_admin());
+  using (bucket_id in ('content', 'uploads') and (select public.is_admin()));

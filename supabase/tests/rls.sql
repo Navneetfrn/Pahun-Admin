@@ -1,0 +1,170 @@
+-- Database security test: row-level rules checked with real logins, on a blank database
+-- (supabase-stub.sql + every migration). Run by GitHub "Checks" on every push:
+--   psql -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql
+-- Every check raises an error (and fails the run) if a rule lets the wrong person in.
+\set ON_ERROR_STOP 1
+\pset tuples_only on
+\o /dev/null
+set client_min_messages = warning;
+
+create schema if not exists t;
+create or replace function t.ok(cond boolean, what text) returns void language plpgsql as $$
+begin
+  if cond is not true then raise exception 'FAILED: %', what; end if;
+  raise notice 'ok: %', what;
+end $$;
+-- Run `sql` as someone; returns the error code, or 'ok'.
+create or replace function t.try(sql text) returns text language plpgsql as $$
+begin
+  execute sql;
+  return 'ok';
+exception when others then
+  return sqlstate;
+end $$;
+grant usage on schema t to anon, authenticated;
+grant execute on all functions in schema t to anon, authenticated;
+
+-- Start clean (a run that failed half way leaves its rows behind).
+delete from partners where id in ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000c2');
+delete from orders where id = '00000000-0000-0000-0000-0000000000d1';
+delete from auth.users where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000c',
+  '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000005f', '00000000-0000-0000-0000-0000000000ee');
+delete from admins where email in ('staff@pahun.in', 'owner@pahun.in');
+delete from usage_slots where kind = 'sms-test';
+
+-- People: A and C are patrons, B an approved artisan, H an artisan still waiting, S staff.
+insert into auth.users (id, phone, email, email_confirmed_at, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-00000000000a', '919000000001', null, null, '{"role":"patron","name":"Asha"}'),
+  ('00000000-0000-0000-0000-00000000000b', '919000000002', null, null, '{"role":"artisan","name":"Bina"}'),
+  ('00000000-0000-0000-0000-00000000000c', '919000000003', null, null, '{"role":"patron","name":"Chetan"}'),
+  ('00000000-0000-0000-0000-0000000000a1', '919000000004', null, null, '{"role":"artisan","name":"Hidden"}'),
+  ('00000000-0000-0000-0000-00000000005f', null, 'staff@pahun.in', now(), '{}'),
+  ('00000000-0000-0000-0000-0000000000ee', null, 'owner@pahun.in', null, '{}')  -- unconfirmed, same email as a staff row
+on conflict do nothing;
+insert into admins (email, name) values ('staff@pahun.in', 'Staff'), ('owner@pahun.in', 'Owner') on conflict do nothing;
+insert into artisans (id, slug, name, visible) values
+  ('00000000-0000-0000-0000-00000000000b', 'bina', 'Bina', true),
+  ('00000000-0000-0000-0000-0000000000a1', 'hidden', 'Hidden', false) on conflict do nothing;
+insert into artisan_accounts (artisan_id, razorpay_account) values ('00000000-0000-0000-0000-00000000000b', 'acc_TESTACCOUNT1') on conflict do nothing;
+insert into works (id, artisan_id, title, price_inr) values
+  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000b', 'Tree of life', 4800),
+  ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000a1', 'Hidden piece', 900) on conflict do nothing;
+insert into follows (patron_id, artisan_id) values ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000b') on conflict do nothing;
+insert into orders (id, status, patron_uid, artisan_uid, amount, patron_phone) values
+  ('00000000-0000-0000-0000-0000000000d1', 'new', '00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000b', 4800, '919000000003') on conflict do nothing;
+insert into partners (id, type, name, phone) values ('00000000-0000-0000-0000-0000000000c1', 'delivery', 'Fast Riders', '919000000009') on conflict do nothing;
+
+select t.ok((select count(*) from profiles) = 6, 'every sign-up gets a profile');
+select t.ok((select role from profiles where id = '00000000-0000-0000-0000-00000000000b') = 'artisan', 'role from sign-up is kept');
+select t.ok((select count(*) from app_users where id = '00000000-0000-0000-0000-00000000000a') = 1, 'admin user list mirrors profiles');
+
+/* ---------- signed out (public key) ---------- */
+set role anon;
+set request.jwt.claims = '{"role":"anon"}';
+select t.ok((select count(*) from artisans) = 1, 'public sees only approved artisans');
+select t.ok((select count(*) from works) = 1, 'public sees only live work of approved artisans');
+select t.ok(t.try('select * from profiles') = '42501', 'public cannot read profiles');
+select t.ok(t.try('select * from app_users') = '42501', 'public cannot read the user list');
+select t.ok(t.try('select * from orders') = '42501', 'public cannot read orders');
+select t.ok(t.try('select * from partners') = '42501', 'public cannot read partner applications');
+select t.ok(t.try('select * from submissions') = '42501', 'public cannot read uploads');
+select t.ok(t.try('select * from artisan_accounts') = '42501', 'public cannot read payout accounts');
+select t.ok(t.try('select * from admins') = '42501', 'public cannot read the staff list');
+select t.ok(t.try('select * from audit_log') = '42501', 'public cannot read the staff log');
+select t.ok(t.try('insert into follows values (''00000000-0000-0000-0000-00000000000a'', ''00000000-0000-0000-0000-00000000000b'')') = '42501', 'public cannot follow');
+select t.ok(t.try('select public.ops_tiles()') = '42501', 'public cannot read admin numbers');
+select t.ok(t.try('select public.take_daily_slot(''x'', ''sms'', 99)') = '42501', 'public cannot touch daily limits');
+reset role;
+
+/* ---------- patron A ---------- */
+set role authenticated;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000a","aal":"aal1"}';
+select t.ok((select count(*) from profiles) = 1, 'a person reads only their own profile');
+select t.ok(t.try('update profiles set name = ''Asha D'' where id = auth.uid()') = 'ok', 'a person can rename themselves');
+select t.ok(t.try('update profiles set role = ''artisan'' where id = auth.uid()') = '42501'
+  and (select role from profiles where id = auth.uid()) = 'patron', 'a person cannot change their own role');
+select t.ok(t.try('update profiles set name = ''x'' where id = ''00000000-0000-0000-0000-00000000000c''') = 'ok'
+  and (select name from profiles where id = '00000000-0000-0000-0000-00000000000c') is null, 'renaming someone else changes nothing');
+select t.ok(t.try('insert into follows (patron_id, artisan_id) values (auth.uid(), ''00000000-0000-0000-0000-00000000000b'')') = 'ok', 'patron can follow an approved artisan');
+select t.ok(t.try('insert into follows (patron_id, artisan_id) values (auth.uid(), ''00000000-0000-0000-0000-0000000000a1'')') = '42501', 'patron cannot follow a hidden artisan');
+select t.ok(t.try('insert into follows (patron_id, artisan_id) values (''00000000-0000-0000-0000-00000000000c'', ''00000000-0000-0000-0000-00000000000b'')') = '42501', 'patron cannot follow on someone else''s behalf');
+select t.ok((select count(*) from follows) = 1, 'patron sees only their own follows');
+select t.ok(t.try('select * from orders') = '42501' or (select count(*) from orders) = 0, 'patron cannot see other people''s orders');
+select t.ok(t.try('select * from app_users') = '42501' or (select count(*) from app_users) = 0, 'patron cannot list users');
+select t.ok(t.try('select * from partners') = '42501' or (select count(*) from partners) = 0, 'patron cannot see partner applications');
+select t.ok(t.try('update works set price_inr = 1 where id = ''00000000-0000-0000-0000-0000000000f1''') in ('42501', 'ok')
+  and (select price_inr from works where id = '00000000-0000-0000-0000-0000000000f1') = 4800, 'patron cannot change a price');
+select t.ok(t.try('select public.ops_users()') = '42501', 'patron cannot open the admin user list');
+select t.ok(t.try('insert into push_jobs (kind, title, body) values (''campaign'', ''x'', ''y'')') = '42501', 'patron cannot queue a notification');
+select t.ok(t.try('select public.touch_active()') = 'ok', 'patron can mark today active');
+reset role;
+select t.ok((select active_days from app_users where id = '00000000-0000-0000-0000-00000000000a') = 1, 'activity is counted once a day');
+
+/* ---------- artisan B ---------- */
+set role authenticated;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000b","aal":"aal1"}';
+select t.ok(t.try('update artisans set bio = ''I paint'' where id = auth.uid()') = 'ok', 'artisan can edit their story');
+select t.ok(t.try('update artisans set verified = true, followers = 999999 where id = auth.uid()') in ('ok', '42501'), 'artisan tries to fake a badge');
+reset role;
+select t.ok((select followers from artisans where id = '00000000-0000-0000-0000-00000000000b') = 2, 'artisan cannot fake followers');
+set role authenticated;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000b","aal":"aal1"}';
+select t.ok(t.try('update works set stock = 3 where id = ''00000000-0000-0000-0000-0000000000f1''') = 'ok', 'artisan can change stock of own work');
+select t.ok(t.try('update works set stock = 0 where id = ''00000000-0000-0000-0000-0000000000f2''') = 'ok'
+  and (select count(*) from works where id = '00000000-0000-0000-0000-0000000000f2') = 0, 'artisan cannot touch someone else''s work');
+select t.ok(t.try('select * from artisan_accounts') = '42501' or (select count(*) from artisan_accounts) = 0, 'artisan cannot read payout accounts');
+select t.ok(t.try('select * from follows') = 'ok' and (select count(*) from follows) = 0, 'artisan cannot list who follows them directly (only names, through the api)');
+reset role;
+
+/* ---------- staff ---------- */
+set role authenticated;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000005f","email":"staff@pahun.in","aal":"aal1"}';
+select t.ok(public.is_admin(), 'staff with a confirmed email is staff');
+select t.ok(not public.is_ops(), 'staff without the 2-step code is not let in');
+select t.ok(t.try('select public.ops_tiles()') = '42501', 'admin numbers need the 2-step code');
+select t.ok((select count(*) from partners) = 0, 'approvals need the 2-step code');
+select t.ok(t.try('update crafts set rev = rev') = 'ok' and t.try('insert into crafts (id, data) values (''zz'', ''{}'')') = '42501', 'catalogue changes need the 2-step code');
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000005f","email":"staff@pahun.in","aal":"aal2"}';
+select t.ok(public.is_ops(), 'staff with the 2-step code is let in');
+select t.ok(t.try('select public.ops_tiles()') = 'ok', 'staff reads admin numbers');
+select t.ok((select count(*) from partners) = 1, 'staff sees partner applications');
+select t.ok(t.try('update partners set status = ''approved'' where id = ''00000000-0000-0000-0000-0000000000c1''') = 'ok', 'staff approves a delivery partner');
+select t.ok(t.try('insert into admins (email) values (''evil@x.com'')') = '42501', 'staff cannot add staff from the browser');
+select t.ok(t.try('delete from audit_log') = 'ok' and (select count(*) from audit_log) > 0, 'nobody can delete the staff log');
+reset role;
+select t.ok((select count(*) from partner_events where partner_id = '00000000-0000-0000-0000-0000000000c1' and action = 'status') = 1, 'approval is written to the partner history');
+select t.ok((select count(*) from audit_log where what = 'partners' and by = 'staff@pahun.in') >= 1, 'staff action is in the staff log');
+
+-- Unconfirmed account using a staff email: not staff.
+set role authenticated;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-0000000000ee","email":"owner@pahun.in","aal":"aal2"}';
+select t.ok(not public.is_admin(), 'an unconfirmed sign-up with a staff email is not staff');
+reset role;
+
+/* ---------- approving an artisan puts their page live ---------- */
+insert into partners (id, type, name, phone, user_id) values ('00000000-0000-0000-0000-0000000000c2', 'artisan', 'Hidden', '919000000004', '00000000-0000-0000-0000-0000000000a1');
+update partners set status = 'approved' where id = '00000000-0000-0000-0000-0000000000c2';
+select t.ok((select visible and verified from artisans where id = '00000000-0000-0000-0000-0000000000a1'), 'approval puts the artisan page live');
+update partners set status = 'suspended' where id = '00000000-0000-0000-0000-0000000000c2';
+select t.ok((select not visible from artisans where id = '00000000-0000-0000-0000-0000000000a1'), 'suspending takes the page down');
+
+/* ---------- limits ---------- */
+select t.ok(public.take_daily_slot('919000000001', 'sms-test', 2) and public.take_daily_slot('919000000001', 'sms-test', 2)
+  and not public.take_daily_slot('919000000001', 'sms-test', 2), 'daily limit stops the third code');
+select t.ok((select count(*) from cron.job) >= 7 and (select count(*) from cron.job) = (select count(distinct jobname) from cron.job), 'each timed job is scheduled once');
+
+/* ---------- every table has row-level security ---------- */
+select t.ok(not exists (
+  select 1 from pg_tables where schemaname = 'public' and not rowsecurity
+), 'row-level security is on for every table: ' || coalesce((select string_agg(tablename, ', ') from pg_tables where schemaname = 'public' and not rowsecurity), 'all'));
+
+-- Tidy up so the file can run again.
+delete from partners where id in ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000c2');
+delete from orders where id = '00000000-0000-0000-0000-0000000000d1';
+delete from auth.users where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000c',
+  '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000005f', '00000000-0000-0000-0000-0000000000ee');
+delete from admins where email in ('staff@pahun.in', 'owner@pahun.in');
+delete from usage_slots where kind = 'sms-test';
+drop schema t cascade;
+\o
+\echo 'All database security checks passed.'

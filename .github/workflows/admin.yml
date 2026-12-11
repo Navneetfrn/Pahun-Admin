@@ -4,15 +4,17 @@
 #   SUPABASE_ACCESS_TOKEN  from supabase.com/dashboard/account/tokens
 #   SUPABASE_PROJECT_REF   the project's ID, 20 lowercase letters (Project Settings > General)
 #   ANTHROPIC_API_KEY      optional; turns on the AI buttons (platform.claude.com > API keys)
+#   Other optional keys (alarm emails, forms, sign-in texts, payments, delivery) are listed
+#   in the README; each is copied into Supabase only when set.
 #
-# Runs on every push that touches the admin, the content pack or supabase/, and from the
-# Actions tab with "Run workflow".
 name: Admin panel
 
+# Owner's rule: nothing goes live without "publish". Pushes and pull requests only run the
+# checks; the live deploy runs when someone presses Actions > Admin panel > Run workflow.
 on:
   push:
     branches: [main]
-    paths: ['admin/**', 'content/**', 'supabase/**', '.github/workflows/admin.yml']
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -25,14 +27,46 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  checks:
+    name: Checks (database security on a blank database, function tests)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Apply every migration twice on a blank database, then the security test
+        run: |
+          psql -v ON_ERROR_STOP=1 -q -f supabase/tests/supabase-stub.sql
+          for run in 1 2; do for f in supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -q -f "$f" > /dev/null; done; done
+          psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rls.sql
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+        with: { deno-version: v2.x }
+      - name: Type-check and test the Edge Functions
+        working-directory: supabase/functions
+        run: |
+          deno check */index.ts _shared/*.ts
+          deno test _shared/
+      - name: Admin pages parse
+        run: for f in admin/js/*.js admin/ops/*.js; do node --check "$f"; done
+
   supabase:
     name: Set up Supabase
+    needs: checks
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       RAW_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Check the secrets are set
         run: |
@@ -65,26 +99,52 @@ jobs:
             [ "$code" -lt 300 ] || { echo "::error::Migration $f failed ($code)"; exit 1; }
           done
 
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
           version: 3.6.0
 
+      - name: Tell the timed jobs where the project is
+        run: |
+          # pg_cron calls the functions at this address (Vault secret project_url).
+          q="select vault.create_secret('https://$REF.supabase.co', 'project_url') where not exists (select 1 from vault.decrypted_secrets where name = 'project_url')"
+          jq -n --arg q "$q" '{query: $q}' > /tmp/q.json
+          curl -sSf -o /dev/null -X POST "$API/database/query" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' --data @/tmp/q.json
+
       - name: Deploy the Edge Functions
         run: |
-          supabase functions deploy ai --remote="$REF" --no-verify-jwt --use-api --yes
-          supabase functions deploy submit --remote="$REF" --no-verify-jwt --use-api --yes
-          supabase functions deploy apply --remote="$REF" --no-verify-jwt --use-api --yes
-          supabase functions deploy collect --remote="$REF" --no-verify-jwt --use-api --yes
-          supabase functions deploy push --remote="$REF" --no-verify-jwt --use-api --yes
+          for f in ai submit apply collect push api razorpay-webhook shiprocket-webhook push-worker health-watch jobs sms-hook; do
+            supabase functions deploy "$f" --remote="$REF" --no-verify-jwt --use-api --yes
+          done
 
-      - name: Store the Anthropic key
+      - name: Store the optional keys that are set
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        if: env.ANTHROPIC_API_KEY != ''
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+          ALERT_FROM_EMAIL: ${{ secrets.ALERT_FROM_EMAIL }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+          MSG91_AUTH_KEY: ${{ secrets.MSG91_AUTH_KEY }}
+          MSG91_TEMPLATE_ID: ${{ secrets.MSG91_TEMPLATE_ID }}
+          SEND_SMS_HOOK_SECRET: ${{ secrets.SEND_SMS_HOOK_SECRET }}
+          RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+          RAZORPAY_KEY_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}
+          RAZORPAY_WEBHOOK_SECRET: ${{ secrets.RAZORPAY_WEBHOOK_SECRET }}
+          SHIPROCKET_EMAIL: ${{ secrets.SHIPROCKET_EMAIL }}
+          SHIPROCKET_PASSWORD: ${{ secrets.SHIPROCKET_PASSWORD }}
+          SHIPROCKET_WEBHOOK_TOKEN: ${{ secrets.SHIPROCKET_WEBHOOK_TOKEN }}
+          EXPO_ACCESS_TOKEN: ${{ secrets.EXPO_ACCESS_TOKEN }}
         run: |
-          jq -n --arg v "$ANTHROPIC_API_KEY" '[{name: "ANTHROPIC_API_KEY", value: $v}]' > /tmp/s.json
-          curl -sSf -o /dev/null -X POST "$API/secrets" \
-            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' --data @/tmp/s.json
+          # Copies only the secrets that exist; the values never reach the log.
+          echo '[]' > /tmp/s.json
+          for n in ANTHROPIC_API_KEY RESEND_API_KEY OWNER_EMAIL ALERT_FROM_EMAIL TURNSTILE_SECRET MSG91_AUTH_KEY MSG91_TEMPLATE_ID SEND_SMS_HOOK_SECRET RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET SHIPROCKET_EMAIL SHIPROCKET_PASSWORD SHIPROCKET_WEBHOOK_TOKEN EXPO_ACCESS_TOKEN; do
+            v="${!n}"
+            [ -n "$v" ] && jq --arg n "$n" --arg v "$v" '. + [{name: $n, value: $v}]' /tmp/s.json > /tmp/s2.json && mv /tmp/s2.json /tmp/s.json
+          done
+          if [ "$(jq length /tmp/s.json)" -gt 0 ]; then
+            curl -sSf -o /dev/null -X POST "$API/secrets" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' --data @/tmp/s.json
+          fi
+          rm -f /tmp/s.json
 
       - name: Read the public project address and key
         id: keys
@@ -97,7 +157,7 @@ jobs:
           mkdir -p /tmp/cfg
           printf "export default { supabaseUrl: '%s', supabaseAnonKey: '%s' };\n" "https://$REF.supabase.co" "$key" > /tmp/cfg/config.js
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: admin-config
           path: /tmp/cfg/config.js
@@ -106,14 +166,15 @@ jobs:
   pages:
     name: Publish to GitHub Pages
     needs: supabase
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: admin-config
           path: /tmp/cfg
@@ -127,9 +188,9 @@ jobs:
           echo "admin.pahun.in" > _site/CNAME
           touch _site/.nojekyll
 
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: _site
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

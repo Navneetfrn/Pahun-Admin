@@ -1,0 +1,27 @@
+// Daily limits for anything that costs money or can be abused (SMS codes, uploads, requests,
+// applications). One place, so every function counts the same way, and a database error
+// refuses instead of letting requests through.
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
+
+/** Takes one of `who`'s `perDay` slots for `kind` (under a lock). `projectMax` = whole-project daily ceiling. */
+export async function takeDailySlot(db: SupabaseClient, who: string, kind: string, perDay: number, projectMax?: number): Promise<boolean> {
+  const { data, error } = await db.rpc('take_daily_slot', { p_who: who, p_kind: kind, p_limit: perDay, p_project_max: projectMax ?? null });
+  if (error) {
+    console.error(`${kind}: take_daily_slot failed`, error.code);
+    return false;
+  }
+  return data === true;
+}
+
+/** The limits, written once. */
+export const LIMITS = {
+  smsPerPhone: 5, smsProject: 20000,            // sign-in codes
+  applyPerIp: 10, applyPerPhone: 3, applyProject: 5000,
+  contactPerIp: 10,
+  errorsPerIp: 60,
+  uploadsPerArtisan: 20,
+  asksPerPatron: 20,
+  checkoutsPerPatron: 30,
+  notifyFollowersHours: 12,
+  campaignSendsPerDay: 3,
+} as const;

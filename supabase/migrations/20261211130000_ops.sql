@@ -348,18 +348,18 @@ begin
     execute format('drop policy if exists "ops staff" on public.%I', t);
     if t in ('audit_log', 'app_errors', 'push_log', 'push_tokens', 'app_activity', 'nps') then
       -- read-only from the admin
-      execute format('create policy "ops staff" on public.%I for select to authenticated using (public.is_ops())', t);
+      execute format('create policy "ops staff" on public.%I for select to authenticated using ((select public.is_ops()))', t);
     else
-      execute format('create policy "ops staff" on public.%I for all to authenticated using (public.is_ops()) with check (public.is_ops())', t);
+      execute format('create policy "ops staff" on public.%I for all to authenticated using ((select public.is_ops())) with check ((select public.is_ops()))', t);
     end if;
   end loop;
 end $$;
 
 -- Partner approvals move to the 2-step rule as well.
 drop policy if exists "staff manage partners" on public.partners;
-create policy "staff manage partners" on public.partners for all to authenticated using (public.is_ops()) with check (public.is_ops());
+create policy "staff manage partners" on public.partners for all to authenticated using ((select public.is_ops())) with check ((select public.is_ops()));
 drop policy if exists "staff read partner history" on public.partner_events;
-create policy "staff read partner history" on public.partner_events for select to authenticated using (public.is_ops());
+create policy "staff read partner history" on public.partner_events for select to authenticated using ((select public.is_ops()));
 
 /* ---------- numbers for the dashboard (counted in the database) ---------- */
 create or replace function public.ops_daily(p_days integer) returns table (

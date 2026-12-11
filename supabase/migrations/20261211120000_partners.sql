@@ -80,10 +80,10 @@ create trigger partners_track_upd before update on public.partners for each row 
 alter table public.partners enable row level security;
 alter table public.partner_events enable row level security;
 drop policy if exists "staff manage partners" on public.partners;
-create policy "staff manage partners" on public.partners for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "staff manage partners" on public.partners for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 -- Staff can read the history but not change or delete it.
 drop policy if exists "staff read partner history" on public.partner_events;
-create policy "staff read partner history" on public.partner_events for select to authenticated using (public.is_admin());
+create policy "staff read partner history" on public.partner_events for select to authenticated using ((select public.is_admin()));
 
 -- Applicants may attach ID or registration papers as PDF.
 update storage.buckets

@@ -1,20 +1,27 @@
-# Settings for the Supabase CLI (`supabase functions deploy`, `supabase db push`).
-[functions.ai]
-# Checked inside the function: the caller must be signed in and listed in public.admins.
+# Settings for the Supabase CLI (`supabase functions deploy`). Every function checks its caller
+# itself (verify_jwt off), so the app, the website, pg_cron and webhooks can reach the ones meant
+# for them, and nothing else.
+[functions.ai]        # staff with the 2-step code only (is_ops), 200 answers a day each
 verify_jwt = false
-
-[functions.submit]
-# Artisan uploads from the app. Open to the app; everything lands in the review queue.
+[functions.submit]    # signed-in artisans only; uploads go to the review queue
 verify_jwt = false
-
-[functions.apply]
-# Partner applications from the app or website. Open like a sign-up form; staff approve.
+[functions.apply]     # open form: Turnstile on the website, limits per phone and address
 verify_jwt = false
-
-[functions.collect]
-# Website contact form, in-app NPS survey and app error reports. Open, with limits.
+[functions.collect]   # contact form (Turnstile), NPS, app error reports; limits per address
 verify_jwt = false
-
-[functions.push]
-# Push campaigns. Checked inside: staff signed in with their authenticator code.
+[functions.push]      # staff with the 2-step code only; real sends are queued
+verify_jwt = false
+[functions.api]       # the app's server; signed-in people only (except /health, /artisans)
+verify_jwt = false
+[functions.razorpay-webhook]   # Razorpay signature checked
+verify_jwt = false
+[functions.shiprocket-webhook] # Shiprocket token checked
+verify_jwt = false
+[functions.push-worker]   # pg_cron only (x-cron-token)
+verify_jwt = false
+[functions.health-watch]  # pg_cron (x-cron-token); plain GET answers {"ok":true} for an uptime monitor
+verify_jwt = false
+[functions.jobs]          # pg_cron only (x-cron-token)
+verify_jwt = false
+[functions.sms-hook]      # Supabase Auth hook; Standard Webhooks signature checked
 verify_jwt = false

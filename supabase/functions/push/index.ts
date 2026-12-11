@@ -1,93 +1,65 @@
 /**
- * Push campaigns from the ops admin (Supabase Edge Function `push`), sent with Expo's push service.
+ * Push campaigns from the ops admin (Supabase Edge Function `push`).
  *
- * POST { templateId, test: true }   sends only to the signed-in staff member's own phone
- *                                    (the app account with the same email)
- * POST { templateId }               sends to the template's audience, after the admin confirmed
+ * POST { templateId, test: true }   sends at once, only to the signed-in staff member's own
+ *                                    phones (the app account with the same email)
+ * POST { templateId }               adds the send to the queue and returns at once; push-worker
+ *                                    sends it 500 people at a time
  *
- * Only staff who signed in with their authenticator code can call it. Limits: at most 3
- * audience sends a day, and nobody gets more than one campaign message every 3 days. Only
- * people who allowed notifications are in an audience. Progress is written to push_sends.
+ * Only staff signed in with their authenticator code can call it. Limits: at most 3 audience
+ * sends a day; nobody gets more than one campaign every 3 days; people who switched off
+ * "tips and updates" or never allowed notifications are skipped. A real send needs a test
+ * send of the same template in the last 24 hours.
  */
-import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
-import { cors, fail, json } from '../_shared/http.ts';
+import { asCaller, callerIsOps, service } from '../_shared/auth.ts';
+import { fail, json, preflight, serve, serverError } from '../_shared/http.ts';
+import { LIMITS } from '../_shared/limits.ts';
+import { removeDeadTokens, sendPush } from '../_shared/push.ts';
 
-const URL_ = Deno.env.get('SUPABASE_URL')!;
-const db = createClient(URL_, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-const EXPO = 'https://exp.host/--/api/v2/push/send';
-const expoToken = Deno.env.get('EXPO_ACCESS_TOKEN');
+const db = service();
+const UUID = /^[0-9a-f-]{36}$/;
 
-async function sendBatch(messages: unknown[]) {
-  const r = await fetch(EXPO, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(expoToken ? { Authorization: `Bearer ${expoToken}` } : {}) },
-    body: JSON.stringify(messages),
-  });
-  const body = await r.json().catch(() => ({}));
-  const data: { status?: string }[] = Array.isArray(body?.data) ? body.data : [];
-  return data.filter((d) => d.status === 'ok').length;
-}
-
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+Deno.serve(serve(async (req) => {
+  const pre = preflight(req);
+  if (pre) return pre;
   if (req.method !== 'POST') return fail('Use POST', 405);
   try {
-    const caller = createClient(URL_, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } });
-    const { data: ok } = await caller.rpc('is_ops');
-    if (!ok) return fail('Sign in with your authenticator code first', 401);
-    const { data: u } = await caller.auth.getUser();
+    if (!(await callerIsOps(req))) return fail('Sign in with your authenticator code first', 401);
+    const { data: u } = await asCaller(req).auth.getUser();
     const staff = u.user?.email ?? 'staff';
-
     const b = await req.json().catch(() => ({}));
+    if (!UUID.test(String(b.templateId))) return fail('Template not found', 404);
     const { data: t } = await db.from('push_templates').select('*').eq('id', b.templateId).single();
     if (!t) return fail('Template not found', 404);
-    if (!t.active && !b.test) return fail('Switch this template on first');
+    const data = { url: `/${t.screen}`, screen: t.screen, ...(t.image ? { image: t.image } : {}) };
 
-    let ids: string[];
     if (b.test) {
-      const { data: me } = await db.from('app_users').select('id').ilike('email', staff);
-      ids = (me ?? []).map((r) => r.id);
-      if (!ids.length) return fail('Sign in to the Pahun app with your staff email on your phone, allow notifications, then test again.');
-    } else {
-      const { count } = await db.from('push_sends').select('id', { count: 'exact', head: true }).eq('test', false).gte('at', new Date(Date.now() - 86_400_000).toISOString());
-      if ((count ?? 0) >= 3) return fail('Already 3 sends today. Try again tomorrow.', 429);
-      const { data: seg, error } = await db.rpc('ops_segment_ids', { p_segment: t.segment });
-      if (error) throw error;
-      const { data: recent } = await db.from('push_log').select('user_id').gte('at', new Date(Date.now() - 3 * 86_400_000).toISOString());
-      const skip = new Set((recent ?? []).map((r) => r.user_id));
-      ids = (seg as string[]).filter((id) => !skip.has(id));
+      const { data: me } = await db.from('app_users').select('id').ilike('email', staff).limit(3);
+      const ids = (me ?? []).map((r) => r.id);
+      const { data: toks } = ids.length ? await db.from('push_tokens').select('token').in('user_id', ids) : { data: [] };
+      if (!toks?.length) return fail('Sign in to the Pahun app with your staff email on your phone, allow notifications, then test again.');
+      const r = await sendPush(toks.map((x) => ({ to: x.token, title: t.title, body: t.body, data, channelId: 'updates' })));
+      await removeDeadTokens(db, r.dead);
+      const { data: send } = await db.from('push_sends').insert({ template_id: t.id, template_name: t.name, segment: 'test', test: true, people: 1, delivered: r.sent, status: 'done', by: staff }).select().single();
+      return json({ id: send.id, people: 1, delivered: r.sent });
     }
 
-    const tokens: { token: string; user_id: string }[] = [];
-    for (let i = 0; i < ids.length; i += 500) {
-      const { data } = await db.from('push_tokens').select('token, user_id').in('user_id', ids.slice(i, i + 500));
-      tokens.push(...(data ?? []));
-    }
-    const { data: send } = await db.from('push_sends').insert({
-      template_id: t.id, template_name: t.name, segment: b.test ? 'test' : t.segment, test: !!b.test,
-      people: new Set(tokens.map((x) => x.user_id)).size, status: 'sending', by: staff,
+    if (!t.active) return fail('Switch this template on first');
+    const day = new Date(Date.now() - 86_400_000).toISOString();
+    const { count: tests } = await db.from('push_sends').select('id', { count: 'exact', head: true }).eq('template_id', t.id).eq('test', true).gte('at', day);
+    if (!tests) return fail('Send a test to yourself first, check it on your phone, then send.');
+    const { count } = await db.from('push_sends').select('id', { count: 'exact', head: true }).eq('test', false).gte('at', day);
+    if ((count ?? 0) >= LIMITS.campaignSendsPerDay) return fail('Already 3 sends today. Try again tomorrow.', 429);
+    const { data: sizes } = await db.from('ops_cache').select('value').eq('key', 'segments').maybeSingle();
+    const about = Number(sizes?.value?.[t.segment] ?? 0);
+    const { data: send, error } = await db.from('push_sends').insert({
+      template_id: t.id, template_name: t.name, segment: t.segment, test: false, people: 0, status: 'waiting', by: staff,
     }).select().single();
-
-    const work = (async () => {
-      let delivered = 0;
-      for (let i = 0; i < tokens.length; i += 100) {
-        const batch = tokens.slice(i, i + 100);
-        delivered += await sendBatch(batch.map((x) => ({ to: x.token, title: t.title, body: t.body, data: { screen: t.screen, image: t.image ?? undefined }, sound: 'default' })));
-        if (!b.test) await db.from('push_log').insert([...new Set(batch.map((x) => x.user_id))].map((user_id) => ({ user_id })));
-        await db.from('push_sends').update({ delivered }).eq('id', send.id);
-      }
-      await db.from('push_sends').update({ delivered, status: 'done' }).eq('id', send.id);
-    })().catch(async (e) => {
-      console.error(e);
-      await db.from('push_sends').update({ status: 'stopped' }).eq('id', send.id);
-    });
-    // Keep sending after the reply when the runtime allows it.
-    // deno-lint-ignore no-explicit-any
-    const rt = (globalThis as any).EdgeRuntime;
-    if (rt?.waitUntil) rt.waitUntil(work); else await work;
-    return json({ id: send.id, people: send.people });
+    if (error) throw error;
+    const { error: je } = await db.from('push_jobs').insert({ kind: 'campaign', send_id: send.id, segment: t.segment, title: t.title, body: t.body, data, created_by: staff });
+    if (je) throw je;
+    return json({ id: send.id, people: about, queued: true });
   } catch (e) {
-    console.error(e);
-    return fail('Could not send. Please try again.', 500);
+    return serverError('push', e);
   }
-});
+}));

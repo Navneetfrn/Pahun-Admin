@@ -142,7 +142,8 @@ async function supabaseApi({ supabaseUrl, supabaseAnonKey }) {
     urls: { original: await signedUrls(r.original.photos || []), clean: await signedUrls(r.clean.photos || []) },
   });
   async function publishWorks() {
-    const rows = must(await sb.from('submissions').select('*').eq('status', 'published').order('reviewed_at', { ascending: false }));
+    // The newest 200 only: the app pages through the rest from the works table.
+    const rows = must(await sb.from('submissions').select('*').eq('status', 'published').order('reviewed_at', { ascending: false }).limit(200));
     await putJson('works/index.json', {
       version: 1, updatedAt: Date.now(),
       works: rows.map((r) => ({ id: r.id, artisanId: r.artisan_id, artisanName: r.artisan_name, craft: r.craft, title: r.clean.title, story: r.clean.story, price: r.clean.price, mode: r.clean.mode, category: r.clean.category, photos: r.clean.photos, at: Date.parse(r.reviewed_at || r.created_at) })),
@@ -155,11 +156,22 @@ async function supabaseApi({ supabaseUrl, supabaseAnonKey }) {
     notifies: false, // artisans and followers get no push yet: that needs the Pahun API
     base: supabaseUrl,
     signedIn: () => !!session,
+    /** A saved session without the 2-step code is sent to the ops page to finish signing in. */
+    async needsCode() {
+      if (!session) return false;
+      const aal = must(await sb.auth.mfa.getAuthenticatorAssuranceLevel());
+      if (aal.currentLevel === 'aal2') return false;
+      location.href = '/ops/?next=' + encodeURIComponent(location.pathname);
+      return true;
+    },
     async login(email, password) {
       const data = must(await sb.auth.signInWithPassword({ email: email.trim(), password }));
       session = data.session;
       const ok = must(await sb.rpc('is_admin'));
       if (!ok) { await sb.auth.signOut(); session = null; throw new Error('This account is not on the staff list. Ask the owner to add your email.'); }
+      // Staff need the 6-digit authenticator code too: the ops page asks for it, then sends you back.
+      const aal = must(await sb.auth.mfa.getAuthenticatorAssuranceLevel());
+      if (aal.currentLevel !== 'aal2') { location.href = '/ops/?next=' + encodeURIComponent(location.pathname); await new Promise(() => {}); }
       return data;
     },
     logout() { sb.auth.signOut(); session = null; },
@@ -243,6 +255,13 @@ async function supabaseApi({ supabaseUrl, supabaseAnonKey }) {
         photos.push(path);
       }
       await review(id, { status: 'published', clean: { ...r.clean, photos } });
+      // Artisans who signed in to the app get the piece on their page (and in the shop if priced).
+      if (r.artisan_uid && Number(r.clean.price) >= 50) {
+        const exists = must(await sb.from('works').select('id').eq('submission_id', id));
+        const row = { artisan_id: r.artisan_uid, submission_id: id, title: r.clean.title, story: r.clean.story || null, price_inr: Math.round(Number(r.clean.price)), photos };
+        if (exists.length) must(await sb.from('works').update(row).eq('id', exists[0].id));
+        else must(await sb.from('works').insert(row));
+      }
       await publishWorks();
       return { ok: true, told: 0 };
     },

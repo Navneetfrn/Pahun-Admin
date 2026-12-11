@@ -10,7 +10,7 @@
  */
 import Anthropic from 'npm:@anthropic-ai/sdk@1.18.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
-import { cors, fail, json } from '../_shared/http.ts';
+import { corsHeaders, fail, json, serve } from '../_shared/http.ts';
 
 const MODEL = Deno.env.get('AI_MODEL') || 'claude-opus-5-5';
 let client: Anthropic | null = null;
@@ -205,15 +205,19 @@ async function photoAsDataUrl(path?: string) {
   return `data:${data.type === 'image/png' ? 'image/png' : 'image/jpeg'};base64,${btoa(bin)}`;
 }
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+Deno.serve(serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders() });
   try {
     // Staff only: the caller's own session must pass public.is_admin().
     const asCaller = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_ANON_KEY')!, {
       global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
     });
-    const { data: isAdmin } = await asCaller.rpc('is_admin');
+    const { data: isAdmin } = await asCaller.rpc('is_ops');
     if (!isAdmin) return fail('Please sign in with a staff account', 401);
+    const { data: who } = await asCaller.auth.getUser();
+    // AI costs money: each staff member gets 200 AI answers a day, the whole team 1,000.
+    const { data: slot } = await service.rpc('take_daily_slot', { p_who: who.user?.id ?? 'staff', p_kind: 'ai', p_limit: 200, p_project_max: 1000 });
+    if (slot !== true) return fail('Daily AI limit reached. Try again tomorrow.', 429);
 
     const body = await req.json().catch(() => ({}));
     if (body.action === 'status') return json({ ai: !!Deno.env.get('ANTHROPIC_API_KEY') });
@@ -228,7 +232,7 @@ Deno.serve(async (req) => {
     }
     return fail('Unknown action');
   } catch (e) {
-    console.error(e);
-    return fail((e as Error).message);
+    console.error('ai', (e as Error)?.message);
+    return fail('The AI helper could not answer. Try again.', 500);
   }
-});
+}));
