@@ -163,14 +163,11 @@ jobs:
           path: /tmp/cfg/config.js
           retention-days: 1
 
-  pages:
-    name: Publish to GitHub Pages
+  pages-build:
+    name: Build the admin site
     needs: supabase
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -192,5 +189,17 @@ jobs:
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
+
+  # Deploy in its own job (GitHub's standard Pages layout): listing the artifact in the same
+  # job that uploaded it seconds earlier failed three times with "No artifacts named github-pages".
+  pages:
+    name: Publish to GitHub Pages
+    needs: pages-build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
