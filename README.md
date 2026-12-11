@@ -51,7 +51,7 @@ answers are samples.
 
 1. **Supabase project.** In [supabase.com/dashboard](https://supabase.com/dashboard) → New
    project: name `pahun`, region **Mumbai (ap-south-1)**, save the database password somewhere
-   safe. When it's ready, copy the **Project ref** from Project Settings → General.
+   safe. When it's ready, copy the **Project ref** from Project Settings → General (20 lowercase letters, also the first part of `https://<ref>.supabase.co`).
 2. **Access token.** [supabase.com/dashboard/account/tokens](https://supabase.com/dashboard/account/tokens)
    → Generate new token → copy it.
 3. **GitHub secrets.** In **Pahun-Admin** → Settings → Secrets and variables → Actions → New repository secret:
