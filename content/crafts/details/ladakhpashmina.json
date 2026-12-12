@@ -1,0 +1,42 @@
+{
+ "id": "ladakhpashmina",
+ "story": "High on the Changthang plateau, Changpa nomads raise goats that grow a soft undercoat to survive winters far below freezing. Each spring the herders comb it out by hand. This fibre, among the finest wool in the world, is what Kashmiri weavers spin into pashmina shawls.",
+ "steps": [
+  "Goats grow a thick undercoat in winter",
+  "In spring the fibre is combed out by hand",
+  "Coarse hair is separated from the fine down",
+  "The cleaned fibre goes to spinners and weavers"
+ ],
+ "materials": [
+  "Changthangi goat fibre",
+  "Hand combs"
+ ],
+ "wiki": "Changthangi",
+ "sources": [
+  [
+   "GI Registry record, application 726",
+   "https://search.ipindia.gov.in/GIRPublicSearch/Application/Details/726"
+  ],
+  [
+   "Wikipedia: Changthangi",
+   "https://en.wikipedia.org/wiki/Changthangi"
+  ],
+  [
+   "Wikipedia: Changpa",
+   "https://en.wikipedia.org/wiki/Changpa"
+  ],
+  [
+   "Wikipedia: Pashmina",
+   "https://en.wikipedia.org/wiki/Pashmina"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/ladakhpashmina.jpg",
+   "credit": "Koshyk",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "source": "https://www.flickr.com/photos/97235261@N00/2260639712"
+  }
+ ]
+}

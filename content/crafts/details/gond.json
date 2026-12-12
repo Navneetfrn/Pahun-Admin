@@ -15,6 +15,10 @@
  "wiki": "Gond_art",
  "sources": [
   [
+   "GI Registry record, application 701",
+   "https://search.ipindia.gov.in/GIRPublicSearch/Application/Details/701"
+  ],
+  [
    "GI Registry public search",
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ],
@@ -27,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Gond_art"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/gond.jpg",
+   "credit": "Mike Prince",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "source": "https://www.flickr.com/photos/70804987@N00/25439024973"
+  }
+ ]
 }

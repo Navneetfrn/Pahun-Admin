@@ -105,7 +105,7 @@ async function supabaseApi({ supabaseUrl, supabaseAnonKey }) {
     await putJson('crafts/index.json', { version: 1, updatedAt: Date.now(), crafts: rows.sort((a, b) => a.state.localeCompare(b.state) || a.name.localeCompare(b.name)).map(indexRow) });
   }
 
-  /** First sign-in on a new project: copy the 47 crafts (and their photos) bundled with the site. */
+  /** First sign-in on a new project: copy the crafts (and their photos) bundled with the site. */
   async function importBundled(onStatus = () => {}) {
     const index = await fetchJson(['content/crafts/index.json', '../content/crafts/index.json']);
     const all = (await fetchJson(['content/crafts/all-details.json', '../content/crafts/all-details.json'])) || {};

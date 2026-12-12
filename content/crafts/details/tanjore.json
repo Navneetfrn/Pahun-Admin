@@ -15,6 +15,10 @@
  "wiki": "Tanjore_painting",
  "sources": [
   [
+   "GI Registry record, application 47",
+   "https://search.ipindia.gov.in/GIRPublicSearch/Application/Details/47"
+  ],
+  [
    "GI Registry public search",
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ],
@@ -27,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Tanjore_painting"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/tanjore.jpg",
+   "credit": "Avanibhajana",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "source": "https://www.flickr.com/photos/11237108@N04/2315926697"
+  }
+ ]
 }
