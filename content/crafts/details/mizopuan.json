@@ -23,5 +23,13 @@
    "https://en.wikipedia.org/wiki/Puan"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/mizopuan.jpg",
+   "credit": "Byronkhiangte",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Mizo_girls_in_Mizo_traditional_dress.jpg"
+  }
+ ]
 }

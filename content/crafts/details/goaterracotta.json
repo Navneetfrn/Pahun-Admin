@@ -1,0 +1,26 @@
+{
+ "id": "goaterracotta",
+ "story": "Goan potters make cooking pots, oil lamps, tiles and figures from red laterite clay. Terracotta is still used in Goan kitchens for curries, and potters make decorative figures and masks for festivals.",
+ "steps": [
+  "Clay is dug and cleaned",
+  "Pots are thrown or shaped by hand",
+  "They are dried in the sun",
+  "They are fired in a kiln"
+ ],
+ "materials": [
+  "Red clay",
+  "Wheel",
+  "Kiln"
+ ],
+ "wiki": "",
+ "sources": [],
+ "photos": [
+  {
+   "src": "img/goaterracotta.jpg",
+   "credit": "Fredericknoronha",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Goa,_India_--_Traditional_pottery_CCBY_license.jpg"
+  }
+ ]
+}

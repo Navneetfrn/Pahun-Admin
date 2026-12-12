@@ -1,0 +1,30 @@
+{
+ "id": "kunbisaree",
+ "story": "The Kunbi, among the oldest communities of Goa, wove a sturdy cotton saree in red checks for work in the fields. It nearly disappeared and has been revived by Goan designers and weavers in recent years.",
+ "steps": [
+  "Cotton yarn is dyed red",
+  "The warp is set for the checks",
+  "The saree is woven on a handloom",
+  "It is worn knotted at the shoulder in the Kunbi style"
+ ],
+ "materials": [
+  "Cotton yarn",
+  "Handloom"
+ ],
+ "wiki": "Kunbi_saree",
+ "sources": [
+  [
+   "Wikipedia: Kunbi saree",
+   "https://en.wikipedia.org/wiki/Kunbi_saree"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/kunbisaree.jpg",
+   "credit": "Josephdesouza",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Kunbi_dance_at_Mapusa_Goa_Carnival.jpg"
+  }
+ ]
+}

@@ -157,6 +157,17 @@ jobs:
           mkdir -p /tmp/cfg
           printf "export default { supabaseUrl: '%s', supabaseAnonKey: '%s' };\n" "https://$REF.supabase.co" "$key" > /tmp/cfg/config.js
 
+      - name: Add new bundled crafts and photos to the live catalogue
+        # Adds crafts from content/crafts that the database doesn't have yet, and photos to crafts
+        # that have none. Never changes text or visibility that staff set in the admin panel.
+        run: |
+          curl -sSf "$API/api-keys?reveal=true" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" > /tmp/k.json
+          SUPABASE_SERVICE_KEY=$(jq -r '([.[] | select(.type == "secret")][0].api_key) // ([.[] | select(.name == "service_role")][0].api_key) // empty' /tmp/k.json)
+          rm -f /tmp/k.json
+          [ -n "$SUPABASE_SERVICE_KEY" ] || { echo "::error::Could not read the project's service key"; exit 1; }
+          echo "::add-mask::$SUPABASE_SERVICE_KEY"
+          SUPABASE_URL="https://$REF.supabase.co" SUPABASE_SERVICE_KEY="$SUPABASE_SERVICE_KEY" node supabase/sync-catalogue.mjs
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: admin-config

@@ -1,0 +1,31 @@
+{
+ "id": "mishmiweaving",
+ "story": "Mishmi women in the eastern hills of Arunachal Pradesh weave on loin looms at home. Their cloth has fine stripes and small geometric motifs, and is made into wrap skirts, jackets and shoulder bags. A girl learns to weave from her mother, and her skill is part of a family's pride.",
+ "steps": [
+  "Cotton yarn is dyed",
+  "The warp is wound and tied to the loin loom",
+  "Motifs are picked in by hand as the cloth is woven",
+  "Pieces are stitched into skirts, jackets and bags"
+ ],
+ "materials": [
+  "Cotton yarn",
+  "Loin loom",
+  "Dyes"
+ ],
+ "wiki": "Mishmi_people",
+ "sources": [
+  [
+   "Wikipedia: Mishmi people",
+   "https://en.wikipedia.org/wiki/Mishmi_people"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/mishmiweaving.jpg",
+   "credit": "Mytravelstory2023",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Miju_Mishmi_Traditional_Attire.jpg"
+  }
+ ]
+}

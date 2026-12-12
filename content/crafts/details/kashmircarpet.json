@@ -28,5 +28,13 @@
    "https://en.wikipedia.org/wiki/Kashmiri_carpet"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/kashmircarpet.jpg",
+   "credit": "Carpetbeggers - Discount Persian Rugs",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:8x10_Kazak_Hand_Knotted_Rug.jpg"
+  }
+ ]
 }

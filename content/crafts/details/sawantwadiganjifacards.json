@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/sawantwadiganjifacards.jpg",
+   "credit": "Marsupium",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Dashavatara_ganjifa_cards_from_Sawantwadi_-_Ashmolean_EAX-2078.jpeg"
+  }
+ ]
 }

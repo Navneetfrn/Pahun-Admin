@@ -31,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Sohrai"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/sohrai.jpg",
+   "credit": "Shreyashprashu",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Sohrai_wall_painting_jharkhand_India.jpg"
+  }
+ ]
 }

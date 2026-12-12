@@ -1,0 +1,26 @@
+{
+ "id": "jhajjarpottery",
+ "story": "Potters in Jhajjar make surahis and matkas whose thin walls keep water cool in the heat of a north Indian summer. Many are decorated with fine patterns scratched or painted on before firing.",
+ "steps": [
+  "Clay is soaked, cleaned and kneaded",
+  "The pot is thrown on a wheel and beaten thin",
+  "It is decorated and dried",
+  "It is fired in a kiln"
+ ],
+ "materials": [
+  "Local clay",
+  "Wheel and paddle",
+  "Kiln"
+ ],
+ "wiki": "",
+ "sources": [],
+ "photos": [
+  {
+   "src": "img/jhajjarpottery.jpg",
+   "credit": "Kritzolina",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Pottery_at_the_Chokhi_Dhani_Resort_Panchkula_31.jpg"
+  }
+ ]
+}

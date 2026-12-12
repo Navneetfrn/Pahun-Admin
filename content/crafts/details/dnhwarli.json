@@ -1,0 +1,31 @@
+{
+ "id": "dnhwarli",
+ "story": "The Warli people of Dadra and Nagar Haveli paint the walls of their homes for weddings and harvests. Circles, triangles and lines become people, animals and trees, painted in white rice paste on a red-earth wall.",
+ "steps": [
+  "The wall is coated with mud and cow dung",
+  "Rice is ground into a white paste",
+  "Figures are painted with a chewed bamboo stick",
+  "Scenes fill the wall around a central square"
+ ],
+ "materials": [
+  "Rice paste",
+  "Mud and dung wall",
+  "Bamboo stick"
+ ],
+ "wiki": "Warli_painting",
+ "sources": [
+  [
+   "Wikipedia: Warli painting",
+   "https://en.wikipedia.org/wiki/Warli_painting"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/warli.jpg",
+   "credit": "Kazarelth",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "source": "https://www.flickr.com/photos/83591722@N00/4537551941"
+  }
+ ]
+}

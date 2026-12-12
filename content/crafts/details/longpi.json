@@ -27,5 +27,13 @@
    "https://en.wikipedia.org/wiki/Longpi_pottery"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/longpi.jpg",
+   "credit": "Sumita Roy Dutta",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Longpi_pottery_of_Thankul_Naga_tribes_DSCN1244_03.jpg"
+  }
+ ]
 }

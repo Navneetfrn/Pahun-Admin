@@ -1,0 +1,31 @@
+{
+ "id": "makranamarble",
+ "story": "The marble of Makrana, white and fine-grained, was used for the Taj Mahal and the Victoria Memorial. Carvers in Makrana and Jaipur still cut it into jali screens, statues, tableware and inlaid tabletops by hand.",
+ "steps": [
+  "A block is chosen and cut to size",
+  "The design is drawn on the stone",
+  "It is chiselled and filed by hand",
+  "The piece is polished to a shine"
+ ],
+ "materials": [
+  "Makrana marble",
+  "Chisels and files",
+  "Polishing stones"
+ ],
+ "wiki": "Makrana",
+ "sources": [
+  [
+   "Wikipedia: Makrana",
+   "https://en.wikipedia.org/wiki/Makrana"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/makranamarble.jpg",
+   "credit": "Gourismail",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:IMG-20170114-WA0006_-_Copy.jpg"
+  }
+ ]
+}

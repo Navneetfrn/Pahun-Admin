@@ -27,5 +27,13 @@
    "https://en.wikipedia.org/wiki/Bankura_horse"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/bankura.jpg",
+   "credit": "AkashPratimDe",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Terracotta-bankura-horse-ZineArt.webp"
+  }
+ ]
 }

@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/nathdwarapichhwaipainting.jpg",
+   "credit": "Unknown artistUnknown artist",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "source": "https://commons.wikimedia.org/wiki/File:Krishna_(Shrinathji)_and_the_Dancing_Gopis._Pichhavai_from_the_Temple_of_Nathdvara,_Rajasthan,_19_sent._Staatlische_Museen,_Berlin..jpg"
+  }
+ ]
 }

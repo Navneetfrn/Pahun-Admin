@@ -31,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Pochampally_Saree"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/pochampally.jpg",
+   "credit": "Ramkumar Kalyani",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Pochampalli_Ikat_saree.jpg"
+  }
+ ]
 }

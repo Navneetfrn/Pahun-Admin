@@ -31,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Aipan"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/aipan.jpg",
+   "credit": "ADITITIWARI 2231119",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Aipan_folk_art.jpg"
+  }
+ ]
 }

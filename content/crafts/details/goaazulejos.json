@@ -1,0 +1,31 @@
+{
+ "id": "goaazulejos",
+ "story": "Painted tiles came to Goa with the Portuguese. Today Goan artists paint azulejos by hand, mostly in cobalt blue on white, for house names, church panels and wall murals showing Goan life.",
+ "steps": [
+  "Glazed white tiles are prepared",
+  "The design is traced or painted freehand",
+  "Colours are applied with fine brushes",
+  "Tiles are fired in a kiln"
+ ],
+ "materials": [
+  "Ceramic tiles",
+  "Glaze and cobalt pigment",
+  "Kiln"
+ ],
+ "wiki": "Azulejo",
+ "sources": [
+  [
+   "Wikipedia: Azulejo",
+   "https://en.wikipedia.org/wiki/Azulejo"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/goaazulejos.jpg",
+   "credit": "Vikas Singh",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Azulejos_tiles_near_the_main_altar.jpg"
+  }
+ ]
+}

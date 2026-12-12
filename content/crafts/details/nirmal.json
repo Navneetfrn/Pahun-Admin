@@ -31,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Nirmal_toys_and_crafts"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/nirmal.jpg",
+   "credit": "No machine-readable author provided. Nagaraju raveender assumed (based on copyri",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "source": "https://commons.wikimedia.org/wiki/File:Nirmal_Painting.jpg"
+  }
+ ]
 }

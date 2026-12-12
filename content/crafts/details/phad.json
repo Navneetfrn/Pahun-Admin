@@ -1,0 +1,31 @@
+{
+ "id": "phad",
+ "story": "Phad scrolls are painted by the Joshi families of Shahpura and Bhilwara. A scroll can be 10 metres long and shows the life of a folk hero such as Pabuji or Devnarayan. Bhopa priests unroll it at night and sing the story, lighting each scene with a lamp.",
+ "steps": [
+  "Cloth is stiffened with rice or wheat starch and polished with a stone",
+  "The outline is drawn in light yellow",
+  "Flat colours are filled in, one colour at a time",
+  "Black outlines are drawn last and the eyes painted in"
+ ],
+ "materials": [
+  "Handwoven cotton cloth",
+  "Mineral and plant colours",
+  "Squirrel-hair brushes"
+ ],
+ "wiki": "Phad_painting",
+ "sources": [
+  [
+   "Wikipedia: Phad painting",
+   "https://en.wikipedia.org/wiki/Phad_painting"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/phad.jpg",
+   "credit": "Nomu420",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Pabuji_ka_phad_02.JPG"
+  }
+ ]
+}

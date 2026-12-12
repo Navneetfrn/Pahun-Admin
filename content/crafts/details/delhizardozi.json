@@ -1,0 +1,31 @@
+{
+ "id": "delhizardozi",
+ "story": "Zardozi was the embroidery of the Mughal court in Delhi. Karigars sit around a wooden frame and stitch metal wire, sequins and beads onto velvet or silk. Old Delhi workshops still make bridal wear, shoes and bags in zardozi.",
+ "steps": [
+  "The design is traced on cloth",
+  "Cloth is stretched on an adda frame",
+  "Metal wire, dabka and sequins are stitched with a hooked needle",
+  "The piece is backed and finished"
+ ],
+ "materials": [
+  "Gold and silver wire",
+  "Velvet or silk",
+  "Adda frame"
+ ],
+ "wiki": "Zardozi",
+ "sources": [
+  [
+   "Wikipedia: Zardozi",
+   "https://en.wikipedia.org/wiki/Zardozi"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/delhizardozi.jpg",
+   "credit": "Hiart",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Wedding_outfit_from_Delhi,_India,_Honolulu_Museum_of_Art,_2016-43-01_a-c.JPG"
+  }
+ ]
+}

@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/tripurapachrarignaitextile.jpg",
+   "credit": "Piyushozarde",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Lady_weaving_traditional_garment_Rignai_in_Gandacherra_Dhalai_Tripura_India.jpg"
+  }
+ ]
 }

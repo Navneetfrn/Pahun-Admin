@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/andhrapradeshleatherpuppetry.jpg",
+   "credit": "Department of Language and Culture, Government of Telangana",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Tholu_Bommalata_Artists_from_Hyderabad_03.jpg"
+  }
+ ]
 }

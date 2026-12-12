@@ -1,0 +1,30 @@
+{
+ "id": "lakshadweepcoir",
+ "story": "Coconut palms cover the islands of Lakshadweep, and coir making is one of their oldest crafts. Husks are soaked, beaten into fibre and twisted into rope, mats and mattresses, much of it by women in island co-operatives.",
+ "steps": [
+  "Coconut husks are soaked",
+  "They are beaten to free the fibre",
+  "Fibre is spun into yarn",
+  "Yarn is twisted into rope or woven into mats"
+ ],
+ "materials": [
+  "Coconut husk",
+  "Spinning wheel"
+ ],
+ "wiki": "Coir",
+ "sources": [
+  [
+   "Wikipedia: Coir",
+   "https://en.wikipedia.org/wiki/Coir"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/lakshadweepcoir.jpg",
+   "credit": "fraboof",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Coir_making_in_Kerala_(2167763279).jpg"
+  }
+ ]
+}

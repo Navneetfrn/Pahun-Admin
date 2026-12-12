@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/kangrapaintings.jpg",
+   "credit": "SpeakingArch",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Vasakasajja_Nayika_from_Gitagovinda_Manuscript,_Kangra_Painting_circa_1900_CE,_Former_Prince_of_Wales_Museum,_Mumbai.jpg"
+  }
+ ]
 }

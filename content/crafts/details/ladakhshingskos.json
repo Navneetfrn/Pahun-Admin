@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/ladakhshingskos.jpg",
+   "credit": "Rajani Gairshail",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Wooden_Gate_of_Central_Asian_museum_Leh,_Ladakh,03.jpg"
+  }
+ ]
 }

@@ -26,5 +26,13 @@
    "https://en.wikipedia.org/wiki/Risa_(cloth)"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/risa.jpg",
+   "credit": "Tipraha",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Common_Tripuri_Red_Risa.jpg"
+  }
+ ]
 }

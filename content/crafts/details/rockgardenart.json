@@ -1,0 +1,31 @@
+{
+ "id": "rockgardenart",
+ "story": "In the 1950s road inspector Nek Chand began making figures from broken tiles, bangles, crockery and stones in a forest by Chandigarh. His garden of thousands of figures opened in 1976, and his way of making art from waste is carried on by artisans in the city.",
+ "steps": [
+  "Broken tiles, bangles and crockery are collected and sorted",
+  "A frame is shaped and covered in cement",
+  "Pieces are pressed into the wet cement",
+  "The figure is cured and cleaned"
+ ],
+ "materials": [
+  "Waste tiles and crockery",
+  "Broken bangles",
+  "Cement"
+ ],
+ "wiki": "Rock_Garden_of_Chandigarh",
+ "sources": [
+  [
+   "Wikipedia: Rock Garden of Chandigarh",
+   "https://en.wikipedia.org/wiki/Rock_Garden_of_Chandigarh"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/rockgardenart.jpg",
+   "credit": "http://thoughtsillustrated.blogspot.com",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Rock_Garden_of_Chandigarh_-_bangle_sculptures.JPG"
+  }
+ ]
+}

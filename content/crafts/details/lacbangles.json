@@ -1,0 +1,31 @@
+{
+ "id": "lacbangles",
+ "story": "In the old city of Jaipur, Manihar families shape lac over small coal stoves into bangles and press glass, beads and stones into them while still warm. Lac bangles are worn at weddings and festivals like Teej, and a full set is a traditional gift for a bride.",
+ "steps": [
+  "Raw lac is melted with colour and chalk",
+  "It is rolled into a rod and wrapped around a mould",
+  "Stones and glass are pressed in while warm",
+  "The bangle is cooled and polished"
+ ],
+ "materials": [
+  "Lac",
+  "Colours",
+  "Glass and stones"
+ ],
+ "wiki": "Lac_bangles",
+ "sources": [
+  [
+   "Wikipedia: Lac bangles",
+   "https://en.wikipedia.org/wiki/Lac_bangles"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/lacbangles.jpg",
+   "credit": "AusAID",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Bangle_Cart,_Jaipur,_Rajastan_(10676752715).jpg"
+  }
+ ]
+}

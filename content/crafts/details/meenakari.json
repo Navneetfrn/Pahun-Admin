@@ -1,0 +1,31 @@
+{
+ "id": "meenakari",
+ "story": "Meenakari came to Jaipur in the 16th century when Raja Man Singh invited enamellers from Lahore. Artisans engrave a design into metal, fill the hollows with coloured glass powder and fire each colour in turn. Jaipur is known for its deep reds and greens, often on the back of kundan jewellery.",
+ "steps": [
+  "A design is engraved into the metal",
+  "Glass enamel powder is laid in the hollows",
+  "The piece is fired, from the hardest colour to the softest",
+  "It is polished and set"
+ ],
+ "materials": [
+  "Gold, silver or copper",
+  "Enamel colours",
+  "Furnace"
+ ],
+ "wiki": "Meenakari",
+ "sources": [
+  [
+   "Wikipedia: Meenakari",
+   "https://en.wikipedia.org/wiki/Meenakari"
+  ]
+ ],
+ "photos": [
+  {
+   "src": "img/meenakari.jpg",
+   "credit": "Interesting009",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:MeenaKaari1.jpg"
+  }
+ ]
+}

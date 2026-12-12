@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/mahabalipuramstonesculpture.jpg",
+   "credit": "Oleg Yunakov",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Artist_working_on_a_stone_sculpture_in_Mahabalipuram,_India.jpg"
+  }
+ ]
 }
