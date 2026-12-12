@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/sandurlambaniembroidery.jpg",
+   "credit": "Daderot",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Blouse_(kanchali)_and_skirt_(ghaghara),_Banjara_community,_Saurashtra,_Gujarat,_India,_view_1,_mid_20th_century,_cotton,_glass_mirrors_-_Textile_Museum_of_Canada_-_DSC00975.JPG"
+  }
+ ]
 }

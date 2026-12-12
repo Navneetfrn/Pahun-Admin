@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/solapurterrytowel.jpg",
+   "credit": "Anna reg",
+   "licence": "CC BY-SA 3.0 at",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/at/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Frottee-Handtuch.jpg"
+  }
+ ]
 }

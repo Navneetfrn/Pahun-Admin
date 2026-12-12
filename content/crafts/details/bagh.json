@@ -31,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Bagh_print"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/bagh.jpg",
+   "credit": "Bsfs",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Traditional_Bagh_hand_block_print_master_craftsman-artisan-artist_Mohammed_Bilal_Khatri,_Madhya_Pradesh,_India.jpg"
+  }
+ ]
 }

@@ -30,5 +30,13 @@
    "https://en.wikipedia.org/wiki/Muga_silk"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/muga.jpg",
+   "credit": "Satnath",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Assamese_Muga_With_Japi.jpg"
+  }
+ ]
 }

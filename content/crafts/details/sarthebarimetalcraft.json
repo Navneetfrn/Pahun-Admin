@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/sarthebarimetalcraft.jpg",
+   "credit": "মৌচুমী",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:%E0%A6%AC%E0%A6%BE%E0%A6%A3%E0%A6%AC%E0%A6%BE%E0%A6%A4%E0%A6%BF.JPG"
+  }
+ ]
 }

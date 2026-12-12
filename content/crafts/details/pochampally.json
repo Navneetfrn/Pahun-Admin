@@ -31,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Pochampally_Saree"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/pochampally.jpg",
+   "credit": "Hermann Linde",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "source": "https://commons.wikimedia.org/wiki/File:Hermann_Linde_-_Girl_standing_in_a_veranda_wearing_a_Pochampalli_sari_(ca.1895).jpg"
+  }
+ ]
 }

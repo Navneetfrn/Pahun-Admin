@@ -23,5 +23,13 @@
    "https://en.wikipedia.org/wiki/Bamboo_craft"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/meghalayacane.jpg",
+   "credit": "Madhumita Das",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Dawki_River,_Meghalaya,_India.jpg"
+  }
+ ]
 }

@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/kasutiembroidery.jpg",
+   "credit": "Kannadiga",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:%E0%B2%B0%E0%B2%B5%E0%B2%BF%E0%B2%95%E0%B3%86_-_%E0%B2%B5%26%E0%B2%85_%E0%B2%AE%E0%B3%81%E0%B2%B8%E0%B3%86%E0%B2%89%E0%B2%AE%E0%B3%8D.jpg"
+  }
+ ]
 }

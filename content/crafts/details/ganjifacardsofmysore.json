@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/ganjifacardsofmysore.jpg",
+   "credit": "Unknown author",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "source": "https://commons.wikimedia.org/wiki/File:Ten_Playing_Cards_(Ganjifa)_LACMA_M.2001.210.4.1-.10.jpg"
+  }
+ ]
 }

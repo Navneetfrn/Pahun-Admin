@@ -27,5 +27,13 @@
    "https://en.wikipedia.org/wiki/Apatani_people"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/apatani.jpg",
+   "credit": "Doniv79 at English Wikipedia",
+   "licence": "CC BY 2.5",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5",
+   "source": "https://commons.wikimedia.org/wiki/File:Apatani_tribal_women.jpg"
+  }
+ ]
 }

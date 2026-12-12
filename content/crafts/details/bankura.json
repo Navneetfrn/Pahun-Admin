@@ -27,5 +27,13 @@
    "https://en.wikipedia.org/wiki/Bankura_horse"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/bankura.jpg",
+   "credit": "Amartyabag",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Bishnupur_Terracotta_Horse_2.JPG"
+  }
+ ]
 }

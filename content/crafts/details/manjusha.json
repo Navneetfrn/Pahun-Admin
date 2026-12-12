@@ -30,5 +30,13 @@
    "https://en.wikipedia.org/wiki/Manjusha_Art"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/manjusha.jpg",
+   "credit": "Alokprasad (talk)",
+   "licence": "CC-BY-3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "source": "https://en.wikipedia.org/wiki/File:Manjusha.jpg"
+  }
+ ]
 }

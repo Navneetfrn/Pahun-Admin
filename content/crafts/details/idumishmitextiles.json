@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/idumishmitextiles.jpg",
+   "credit": "Research Institute of World’s Ancient Traditions Cultures and Heritage",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Miju_Mishmi_women_from_Anjaw_district_in_their_traditional_attire.jpg"
+  }
+ ]
 }
