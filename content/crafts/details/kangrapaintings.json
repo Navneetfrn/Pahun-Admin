@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/kangrapaintings.jpg",
+   "credit": "Attributed to Khushala, Indian, active late 18th century – Attributed artist (Indian) Details on Google Art Project",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "source": "https://commons.wikimedia.org/wiki/File:Attributed_to_Khushala,_Indian,_active_late_18th_century_-_The_Gods_Sing_and_Dance_for_Shiva_and_Parvati_-_Google_Art_Project.jpg"
+  }
+ ]
 }

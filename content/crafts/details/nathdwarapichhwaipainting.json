@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/nathdwarapichhwaipainting.jpg",
+   "credit": "Unknown artistUnknown artist",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "source": "https://commons.wikimedia.org/wiki/File:Nathdwara_srinathji.jpg"
+  }
+ ]
 }

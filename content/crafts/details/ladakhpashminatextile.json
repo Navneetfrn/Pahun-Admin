@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/ladakhpashminatextile.jpg",
+   "credit": "Unknown Kashmiri weaver. Photo by gallery?",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "source": "https://commons.wikimedia.org/wiki/File:Mandala_Chandar,_Kashmir_1840.jpg"
+  }
+ ]
 }
