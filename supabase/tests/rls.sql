@@ -97,7 +97,12 @@ select t.ok(t.try('update works set price_inr = 1 where id = ''00000000-0000-000
 select t.ok(t.try('select public.ops_users()') = '42501', 'patron cannot open the admin user list');
 select t.ok(t.try('insert into push_jobs (kind, title, body) values (''campaign'', ''x'', ''y'')') = '42501', 'patron cannot queue a notification');
 select t.ok(t.try('select public.touch_active()') = 'ok', 'patron can mark today active');
+select t.ok(t.try('insert into storage.objects (bucket_id, name) values (''avatars'', ''00000000-0000-0000-0000-00000000000a/avatar.jpg'')') = 'ok', 'a person can upload their own profile photo');
+select t.ok(t.try('insert into storage.objects (bucket_id, name) values (''avatars'', ''00000000-0000-0000-0000-00000000000c/avatar.jpg'')') = '42501', 'a person cannot upload a photo for someone else');
+select t.ok(t.try('insert into storage.objects (bucket_id, name) values (''avatars'', ''00000000-0000-0000-0000-00000000000a/other.html'')') = '42501', 'only the one avatar file name is allowed');
+select t.ok(t.try('update profiles set avatar_at = now() where id = auth.uid()') = 'ok', 'a person can mark their photo as changed');
 reset role;
+delete from storage.objects where bucket_id = 'avatars';
 select t.ok((select active_days from app_users where id = '00000000-0000-0000-0000-00000000000a') = 1, 'activity is counted once a day');
 
 /* ---------- artisan B ---------- */
