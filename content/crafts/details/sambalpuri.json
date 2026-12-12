@@ -15,6 +15,10 @@
  "wiki": "Sambalpuri_saree",
  "sources": [
   [
+   "GI Registry record, application 208",
+   "https://search.ipindia.gov.in/GIRPublicSearch/Application/Details/208"
+  ],
+  [
    "GI Registry public search",
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ],
@@ -27,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Sambalpuri_saree"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/sambalpuri.jpg",
+   "credit": "RubyGoes",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "source": "https://www.flickr.com/photos/61997808@N00/4630977703"
+  }
+ ]
 }

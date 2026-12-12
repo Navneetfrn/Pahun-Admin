@@ -15,6 +15,10 @@
  "wiki": "Patola",
  "sources": [
   [
+   "GI Registry record, application 232",
+   "https://search.ipindia.gov.in/GIRPublicSearch/Application/Details/232"
+  ],
+  [
    "GI Registry public search",
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ],
@@ -27,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Patola"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/patola.jpg",
+   "credit": "Fæ",
+   "licence": "Public domain",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://www.flickr.com/photos/50398299@N08/16427850396"
+  }
+ ]
 }

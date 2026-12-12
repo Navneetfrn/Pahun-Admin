@@ -27,5 +27,13 @@
    "https://en.wikipedia.org/wiki/Kantha"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/kantha.jpg",
+   "credit": "museado",
+   "licence": "CC0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://www.flickr.com/photos/200781279@N05/53868931382"
+  }
+ ]
 }

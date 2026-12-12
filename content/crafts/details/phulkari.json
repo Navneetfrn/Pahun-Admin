@@ -15,6 +15,10 @@
  "wiki": "Phulkari",
  "sources": [
   [
+   "GI Registry record, application 27",
+   "https://search.ipindia.gov.in/GIRPublicSearch/Application/Details/27"
+  ],
+  [
    "GI Registry public search",
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ],
@@ -27,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Phulkari"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/phulkari.jpg",
+   "credit": "manumenal",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "source": "https://www.flickr.com/photos/28552823@N02/6325473320"
+  }
+ ]
 }

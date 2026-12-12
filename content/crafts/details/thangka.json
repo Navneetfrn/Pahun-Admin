@@ -27,5 +27,13 @@
    "https://en.wikipedia.org/wiki/Thangka"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/thangka.jpg",
+   "credit": "shankar s.",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "source": "https://www.flickr.com/photos/77742560@N06/49741163911"
+  }
+ ]
 }

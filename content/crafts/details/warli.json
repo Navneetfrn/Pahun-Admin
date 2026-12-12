@@ -15,6 +15,10 @@
  "wiki": "Warli_painting",
  "sources": [
   [
+   "GI Registry record, application 239",
+   "https://search.ipindia.gov.in/GIRPublicSearch/Application/Details/239"
+  ],
+  [
    "GI Registry public search",
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ],
@@ -27,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Warli_painting"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/warli.jpg",
+   "credit": "Kazarelth",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "source": "https://www.flickr.com/photos/83591722@N00/4537551941"
+  }
+ ]
 }
