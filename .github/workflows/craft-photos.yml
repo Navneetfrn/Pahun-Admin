@@ -3,6 +3,9 @@
 # the photos are checked by eye, then merged and published as usual.
 name: Craft photos
 on:
+  push:
+    branches: [craft-photos]
+    paths: [scripts/fetch-craft-photos.mjs, .github/workflows/craft-photos.yml]
   workflow_dispatch:
     inputs:
       limit:
@@ -19,7 +22,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Find photos
         env:
-          LIMIT: ${{ inputs.limit }}
+          LIMIT: ${{ inputs.limit || '1000' }}
         run: node scripts/fetch-craft-photos.mjs
       - name: Push to craft-photos-found for review
         run: |
