@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/kachchhshawls.jpg",
+   "credit": "Ekabhishek",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:A_traditional_shawl_maker_from_Kutch,_Gujarat.JPG"
+  }
+ ]
 }

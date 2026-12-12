@@ -27,5 +27,13 @@
    "https://en.wikipedia.org/wiki/Dhokra"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/dhokra.jpg",
+   "credit": "Sushilsakhuja",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Village_lady_grinding_ants_for_her_family.jpg"
+  }
+ ]
 }

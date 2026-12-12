@@ -31,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Channapatna_toys"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/channapatna.jpg",
+   "credit": "Pratheepps",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Wooden_toys.JPG"
+  }
+ ]
 }

@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/himachalicap.jpg",
+   "credit": "Biswarup Ganguly",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Ved_Prakash_-_Solang_Valley_2014-05-10_2547.JPG"
+  }
+ ]
 }

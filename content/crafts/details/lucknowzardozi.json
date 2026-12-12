@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/lucknowzardozi.jpg",
+   "credit": "Zarood",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Close_Shot_of_the_Zardozi_(Zardouzi)_Embroidery_Cushion_Covers.jpg"
+  }
+ ]
 }

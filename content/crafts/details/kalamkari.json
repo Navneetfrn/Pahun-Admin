@@ -31,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Kalamkari"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/kalamkari.jpg",
+   "credit": "The British Museum",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Kalamkari_painting_of_Lord_Vishnu_on_serpent_Ananta.jpg"
+  }
+ ]
 }
