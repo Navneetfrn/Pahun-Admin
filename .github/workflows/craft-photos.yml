@@ -1,0 +1,31 @@
+# Finds an openly licensed photo for each craft that has none (see scripts/fetch-craft-photos.mjs)
+# and pushes the result to the branch craft-photos-found for review. Nothing goes live from here:
+# the photos are checked by eye, then merged and published as usual.
+name: Craft photos
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Most crafts to try in this run
+        default: '1000'
+permissions:
+  contents: write
+concurrency: craft-photos
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Find photos
+        env:
+          LIMIT: ${{ inputs.limit }}
+        run: node scripts/fetch-craft-photos.mjs
+      - name: Push to craft-photos-found for review
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B craft-photos-found
+          git add content/crafts photo-report.json
+          git commit -m "Craft photos found by the Craft photos workflow (to be checked by eye)" || exit 0
+          git push -f origin craft-photos-found
