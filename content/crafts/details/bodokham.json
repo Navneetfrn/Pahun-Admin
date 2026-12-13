@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/bodokham.jpg",
+   "credit": "পৱন বৰ্মন",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Kham_(%E0%A6%96%E0%A6%BE%E0%A6%AE)_instrument_of_Bodo_Community.jpg"
+  }
+ ]
 }

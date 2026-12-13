@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/murshidabadsilk.jpg",
+   "credit": "Hiart",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Sari_from_Murshidabad,_India,_Honolulu_Museum_of_Art_3933.1.JPG"
+  }
+ ]
 }

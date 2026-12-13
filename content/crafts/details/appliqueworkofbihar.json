@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/appliqueworkofbihar.jpg",
+   "credit": "Pearson Scott Foresman",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "source": "https://commons.wikimedia.org/wiki/File:Applique_(PSF).jpg"
+  }
+ ]
 }

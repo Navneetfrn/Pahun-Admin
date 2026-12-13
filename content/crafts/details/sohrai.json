@@ -31,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Sohrai"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/sohrai.jpg",
+   "credit": "Veera.sj",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Sohrai_Flowery_Design_1.jpg"
+  }
+ ]
 }

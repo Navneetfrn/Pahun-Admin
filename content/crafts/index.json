@@ -27,7 +27,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered craft from Andaman & Nicobar.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/nicobarihutofandamannicobar.jpg"
   },
   {
    "id": "nicobarimatofandamannicobar",
@@ -156,7 +157,8 @@
    ],
    "summary": "Smooth lacquered wooden toys coloured with natural dyes.",
    "giNo": "482",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/etikoppaka.jpg"
   },
   {
    "id": "kalamkari",
@@ -231,7 +233,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered textile from Andhra Pradesh.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/pondurukhadi.jpg"
   },
   {
    "id": "udayagiriwoodencutlery",
@@ -430,7 +433,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered textile from Arunachal Pradesh.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/idumishmitextiles.jpg"
   },
   {
    "id": "assamasharikanditerracottacraft",
@@ -473,7 +477,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered craft from Assam.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/assambihudhol.jpg"
   },
   {
    "id": "assamdeorihandloomproducts",
@@ -588,7 +593,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered craft from Assam.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/bodoaronai.jpg"
   },
   {
    "id": "bododokhona",
@@ -673,7 +679,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered craft from Assam.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/bodokham.jpg"
   },
   {
    "id": "bodoserja",
@@ -818,7 +825,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered embroidery from Bihar.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/appliqueworkofbihar.jpg"
   },
   {
    "id": "bhagalpursilkfabricssarees",
@@ -832,7 +840,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered textile from Bihar.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/bhagalpursilkfabricssarees.jpg"
   },
   {
    "id": "bhojpurpidhiyapainting",
@@ -1781,7 +1790,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered craft from Jammu & Kashmir.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/kashmirwillowbat.jpg"
   },
   {
    "id": "pashmina",
@@ -1867,7 +1877,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered grass & cane from Jharkhand.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/bamboocraftsofjharkhand.jpg"
   },
   {
    "id": "bhagaiyasareeandfabrics",
@@ -1923,7 +1934,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered metal from Jharkhand.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/jharkhanddokracraft.jpg"
   },
   {
    "id": "jharkhandjadupatuapaintings",
@@ -1937,7 +1949,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered painting from Jharkhand.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/jharkhandjadupatuapaintings.jpg"
   },
   {
    "id": "jharkhandpanchiparhanpanchisareeandfabri",
@@ -1996,7 +2009,8 @@
    ],
    "summary": "Wall paintings by women for harvest and weddings.",
    "giNo": "658",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/sohrai.jpg"
   },
   {
    "id": "tussarsilksareesfabricsofjharkhand",
@@ -2087,7 +2101,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered textile from Karnataka.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/ilkalsarees.jpg"
   },
   {
    "id": "karnatakabronzeware2",
@@ -2144,7 +2159,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered wood & toys from Karnataka.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/kinhaltoys.jpg"
   },
   {
    "id": "molakalmurusarees",
@@ -2416,7 +2432,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered musical instruments from Kerala.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/maddalamofpalakkad.jpg"
   },
   {
    "id": "payyannurpavithraring",
@@ -2575,7 +2592,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered textile from Ladakh.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/ladakhthigma.jpg"
   },
   {
    "id": "pabu",
@@ -2834,7 +2852,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered painting from Madhya Pradesh.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/malwapaintingofmadhyapradesh.jpg"
   },
   {
    "id": "mukhuataofmadhyapradesh",
@@ -2918,7 +2937,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered metal from Madhya Pradesh.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/wroughtironcraftsofdindori.jpg"
   },
   {
    "id": "huparisilvercraft",
@@ -3062,7 +3082,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered craft from Maharashtra.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/sawantwadiganjifacards.jpg"
   },
   {
    "id": "sawantwadiwoodencraft",
@@ -3076,7 +3097,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered wood & toys from Maharashtra.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/sawantwadiwoodencraft.jpg"
   },
   {
    "id": "solapurchaddar",
@@ -3137,7 +3159,8 @@
     "tribal",
     "eco"
    ],
-   "summary": "Black stone pottery shaped by hand, without a wheel."
+   "summary": "Black stone pottery shaped by hand, without a wheel.",
+   "photo": "img/longpi.jpg"
   },
   {
    "id": "moirangpheejin",
@@ -3552,7 +3575,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered embroidery from Odisha.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/pipliappliquework.jpg"
   },
   {
    "id": "sambalpuri",
@@ -3789,7 +3813,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered clay & pottery from Rajasthan.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/pokaranpottery.jpg"
   },
   {
    "id": "rajasthanravanhattha",
@@ -3803,7 +3828,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered musical instruments from Rajasthan.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/rajasthanravanhattha.jpg"
   },
   {
    "id": "sanganerihandblockprinting",
@@ -4286,7 +4312,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered textile from Tamil Nadu.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/thirubuvanamsilksarees.jpg"
   },
   {
    "id": "thovalaimaanikamaalai",
@@ -4356,7 +4383,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered metal from Telangana.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/adilabaddokra.jpg"
   },
   {
    "id": "cheriyal",
@@ -4399,7 +4427,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered glass & beads from Telangana.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/hyderabadlacbangles.jpg"
   },
   {
    "id": "narayanpetsarees",
@@ -4497,7 +4526,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered metal from Telangana.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/silverfiligreeofkarimnagar.jpg"
   },
   {
    "id": "teliarumal",
@@ -4542,7 +4572,8 @@
    ],
    "summary": "A handwoven breast cloth with geometric bands, woven by Tripuri women.",
    "giNo": "893",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/risa.jpg"
   },
   {
    "id": "tripurapachrarignaitextile",
@@ -4780,7 +4811,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered wood & toys from Uttar Pradesh.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/banaraswoodcarving.jpg"
   },
   {
    "id": "banaraszardozi",
@@ -5328,7 +5360,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered wood & toys from Uttar Pradesh.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/saharanpurwoodcraft.jpg"
   },
   {
    "id": "sambhalbonecraft",
@@ -5414,7 +5447,8 @@
    ],
    "summary": "Ritual floor and wall art in white on red earth.",
    "giNo": "648",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/aipan.jpg"
   },
   {
    "id": "bhotiadannofuttarakhand",
@@ -5428,7 +5462,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered textile from Uttarakhand.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/bhotiadannofuttarakhand.jpg"
   },
   {
    "id": "chamoliwoodenrammanmask",
@@ -5880,7 +5915,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered textile from West Bengal.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/murshidabadsilk.jpg"
   },
   {
    "id": "nakshikantha",
@@ -5982,7 +6018,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered craft from West Bengal.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/sholapithcraftofwestbengal.jpg"
   },
   {
    "id": "tangailsareeofbengal",
