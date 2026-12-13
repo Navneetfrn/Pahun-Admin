@@ -45,6 +45,8 @@ export const PARTNER_STATUS = { pending: 'Waiting', info: 'Asked for more', appr
 export const ORDER_STATUS = { new: 'New', packed: 'Packed', shipped: 'Shipped', delivered: 'Delivered', paid_out: 'Paid out', cancelled: 'Cancelled' };
 export const BOOKING_STATUS = { request: 'Request (find an artisan)', unpaid: 'Not paid yet', booked: 'Paid / booked', done: 'Done', cancelled: 'Cancelled' };
 export const CLASS_STATUS = { new: 'New request', venue: 'Venue found', open: 'Seats open', done: 'Class done', declined: 'Declined' };
+export const INVITE_STATUS = { new: 'New', asked: 'Asked the artisan', accepted: 'Artisan said yes', declined: 'Artisan said no', done: 'Visit done' };
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const REQUEST_STATUS = { new: 'New', with_artisan: 'With artisan', quoted: 'Quoted', won: 'Ordered', lost: 'Closed' };
 export const CONTACT_TOPICS = ['General', 'Account help', 'Orders', 'Become a partner', 'Advertising', 'Press', 'Privacy'];
 

@@ -22,6 +22,10 @@
  *   POST   /orders/:id/confirm-delivery      POST /artisan/orders/:id/packed      POST /artisan/orders/:id/ship
  *   GET    /shipments/:awb/track
  *   POST   /classes/request          { title, city, seats, inr, days }  artisan asks Pahun to organise an offline class
+ *   GET    /meets?city=              open city meets in a city, soonest first (with `going` = mine)
+ *   POST   /meets                    { city, title, venue?, startsAt, passInr?, seats?, about?, artisanId? }  a patron organises one
+ *   POST   /meets/:id/rsvp           DELETE /meets/:id/rsvp
+ *   POST   /invites                  { artisanId, city, coversTravel?, coversStay?, note?, meetId? }  invite a named artisan
  *   DELETE /me                       delete the account (needs a sign-in in the last 10 minutes)
  */
 import { caller, service, type Caller } from '../_shared/auth.ts';
@@ -345,6 +349,93 @@ async function classRequest({ me, body }: Ctx) {
   return json({ id: data.id, status: 'new' });
 }
 
+/* ---------- city meets (organised by patrons) ---------- */
+const MEET_COLS = 'id, host_id, host_name, city, title, venue, starts_at, pass_inr, seats, artisan_id, artisan_name, about, going, status';
+const intIn = (v: unknown, lo: number, hi: number, d: number) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d;
+};
+async function myName(me: Caller) {
+  const { data } = await db.from('profiles').select('name, role').eq('id', me.id).maybeSingle();
+  return data;
+}
+
+async function listMeets({ me, q }: Ctx) {
+  const city = text(q.get('city'), 40);
+  if (!city) return fail('Pick a city');
+  const { data, error } = await db.from('city_meets').select(MEET_COLS).eq('status', 'open').ilike('city', city.replace(/[%_]/g, ''))
+    .gte('starts_at', new Date(Date.now() - 6 * 3600_000).toISOString()).order('starts_at').limit(PAGE);
+  if (error) throw error;
+  const ids = (data ?? []).map((m) => m.id);
+  const { data: mine } = ids.length ? await db.from('city_meet_rsvps').select('meet_id').eq('user_id', me.id).in('meet_id', ids) : { data: [] };
+  const going = new Set((mine ?? []).map((r) => r.meet_id));
+  return json({ meets: (data ?? []).map((m) => ({ ...m, mine: m.host_id === me.id, imGoing: going.has(m.id) })) });
+}
+
+/** A patron organises a meet. Patrons in that city are told (queued push, once per meet). */
+async function newMeet({ me, body }: Ctx) {
+  const p = await myName(me);
+  if (p?.role !== 'patron') return fail('Only patrons can organise a city meet', 403);
+  const city = text(body.city, 40);
+  const title = text(body.title, 60);
+  const at = new Date(String(body.startsAt));
+  if (!city || !title) return fail('Add a title and the city');
+  if (Number.isNaN(at.getTime()) || at.getTime() < Date.now() + 3600_000 || at.getTime() > Date.now() + 180 * 86400_000) return fail('Pick a date in the next 6 months');
+  let artisan: { id: string; name: string } | null = null;
+  if (body.artisanId) {
+    if (!UUID.test(String(body.artisanId))) return fail('Artisan not found', 404);
+    const { data: a } = await db.from('artisans').select('id, name, visible').eq('id', String(body.artisanId)).maybeSingle();
+    if (!a?.visible) return fail('Artisan not found', 404);
+    artisan = a;
+  }
+  if (!(await takeDailySlot(db, me.id, 'city-meet', LIMITS.meetsPerPatron))) return fail('You have organised many meets today. Try again tomorrow.', 429);
+  const { data: m, error } = await db.from('city_meets').insert({
+    host_id: me.id, host_name: p.name ?? '', city, title, venue: text(body.venue, 120), starts_at: at.toISOString(),
+    pass_inr: intIn(body.passInr, 0, 5000, 0), seats: intIn(body.seats, 2, 500, 30), about: text(body.about, 500),
+    artisan_id: artisan?.id ?? null, artisan_name: artisan?.name ?? '',
+  }).select(MEET_COLS).single();
+  if (error) throw error;
+  await db.from('city_meet_rsvps').insert({ meet_id: m.id, user_id: me.id });
+  const when = at.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+  await db.from('push_jobs').insert({ kind: 'city', meet_id: m.id, title: `City meet in ${city}`.slice(0, 65),
+    body: `${p.name || 'A patron'} is organising "${title}" on ${when}. Tap to join.`.slice(0, 180), data: { url: `/melas?meet=${m.id}` }, created_by: me.id });
+  return json({ meet: { ...m, going: m.going + 1, mine: true, imGoing: true } }, 201);
+}
+
+async function rsvp({ req, me, parts }: Ctx) {
+  const id = parts[1];
+  if (!UUID.test(id)) return fail('Meet not found', 404);
+  if (req.method === 'DELETE') {
+    await db.from('city_meet_rsvps').delete().eq('meet_id', id).eq('user_id', me.id);
+    return json({ going: false });
+  }
+  const { data: m } = await db.from('city_meets').select('id, status, seats, going, starts_at').eq('id', id).maybeSingle();
+  if (!m || m.status !== 'open') return fail('Meet not found', 404);
+  if (m.going >= m.seats) return fail('This meet is full', 409);
+  const { error } = await db.from('city_meet_rsvps').upsert({ meet_id: id, user_id: me.id }, { ignoreDuplicates: true });
+  if (error) throw error;
+  return json({ going: true });
+}
+
+/** A patron invites a named artisan to their city and says which costs they will cover. Staff arrange it. */
+async function inviteArtisan({ me, body }: Ctx) {
+  const id = String(body.artisanId ?? '');
+  if (!UUID.test(id)) return fail('Pick an artisan');
+  const { data: a } = await db.from('artisans').select('id, name, visible').eq('id', id).maybeSingle();
+  if (!a?.visible) return fail('Artisan not found', 404);
+  const city = text(body.city, 40);
+  if (!city) return fail('Add the city');
+  const meetId = UUID.test(String(body.meetId)) ? String(body.meetId) : null;
+  if (!(await takeDailySlot(db, me.id, 'artisan-invite', LIMITS.invitesPerPatron))) return fail('You have sent many invites today. Try again tomorrow.', 429);
+  const p = await myName(me);
+  const { data, error } = await db.from('artisan_invites').insert({
+    patron_id: me.id, patron_name: p?.name ?? '', artisan_id: a.id, artisan_name: a.name ?? '', city, meet_id: meetId,
+    covers_travel: body.coversTravel === true, covers_stay: body.coversStay === true, note: text(body.note, 500),
+  }).select('id').single();
+  if (error) throw error;
+  return json({ id: data.id, status: 'new' }, 201);
+}
+
 /* ---------- delete account ---------- */
 async function deleteMe({ me }: Ctx) {
   // Asks to sign in again: the last sign-in must be in the last 10 minutes.
@@ -376,6 +467,7 @@ function routeOf(p: string[]) {
   const q = [...p];
   if ((q[0] === 'artisans' || q[0] === 'orders' || q[0] === 'shipments') && q.length === 3) q[1] = ':id';
   if ((q[0] === 'connections' || q[0] === 'asks') && q.length === 2) q[1] = ':id';
+  if (q[0] === 'meets' && q.length === 3) q[1] = ':id';
   if (q[0] === 'artisan' && q[1] === 'orders' && q.length === 4) q[2] = ':id';
   return '/' + q.join('/');
 }
@@ -420,6 +512,10 @@ Deno.serve(serve(async (req) => {
       case 'POST /artisan/orders/:id/ship': return await ship(ctx);
       case 'GET /shipments/:id/track': return await track(ctx);
       case 'POST /classes/request': return await classRequest(ctx);
+      case 'GET /meets': return await listMeets(ctx);
+      case 'POST /meets': return await newMeet(ctx);
+      case 'POST /meets/:id/rsvp': case 'DELETE /meets/:id/rsvp': return await rsvp(ctx);
+      case 'POST /invites': return await inviteArtisan(ctx);
       case 'DELETE /me': return await deleteMe(ctx);
       default: return fail('Not found', 404);
     }

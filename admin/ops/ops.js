@@ -4,7 +4,7 @@
    orders, bookings, agents, push campaigns, monitoring, reminders and settings. */
 import { h, fill, icon, toast, num, inr, pct, ago, dateFmt, dateTime, isToday, monthLabel, contactLinks, confirmDialog, formDialog, fold, lazy, table, exportBtn, lineChart, barChart, spark, downloadXlsx } from './ui.js';
 import { connect, isoDay } from './data.js';
-import { PARTNER_TYPES, PAID_TYPES, PARTNER_STATUS, ORDER_STATUS, BOOKING_STATUS, CLASS_STATUS, REQUEST_STATUS, SEGMENTS, SCREENS, ACTIVITY, BANDS } from './model.js';
+import { PARTNER_TYPES, PAID_TYPES, PARTNER_STATUS, ORDER_STATUS, BOOKING_STATUS, CLASS_STATUS, INVITE_STATUS, MONTHS, REQUEST_STATUS, SEGMENTS, SCREENS, ACTIVITY, BANDS } from './model.js';
 
 // Refuse to run inside another site's frame (GitHub Pages can't send the header that does this).
 if (window.top !== window.self) { document.body.textContent = 'This page can’t be shown inside another site.'; throw new Error('framed'); }
@@ -29,7 +29,7 @@ const privacy = () => h('div', { class: 'privacy small' }, 'Personal details her
 const NAV = [
   ['Overview', [['dashboard', 'Dashboard', 'home'], ['metrics', 'Metrics & numbers', 'chart']]],
   ['People', [['users', 'Users', 'users'], ['partners', 'Partners & approvals', 'partners'], ['agents', 'Agents', 'agents']]],
-  ['Business', [['orders', 'Orders', 'orders'], ['bookings', 'Bookings', 'bookings'], ['classes', 'Class requests', 'bookings'], ['requests', 'Custom requests', 'requests'], ['inbox', 'Inbox', 'inbox']]],
+  ['Business', [['orders', 'Orders', 'orders'], ['bookings', 'Bookings', 'bookings'], ['classes', 'Class requests', 'bookings'], ['melas', 'Melas', 'bookings'], ['meets', 'City meets & invites', 'users'], ['requests', 'Custom requests', 'requests'], ['inbox', 'Inbox', 'inbox']]],
   ['Run', [['push', 'Push campaigns', 'push'], ['logs', 'Logs', 'logs'], ['reminders', 'Reminders', 'bell'], ['settings', 'Settings', 'settings']]],
 ];
 function shell(active, content) {
@@ -577,6 +577,98 @@ function classesView() {
   }));
 }
 
+/* ---------- melas: the yearly list of craft fairs; staff keep next year's dates up to date ---------- */
+function melaDates(r) {
+  if (!r.starts_on) return h('span', { class: 'warn' }, `Usually ${MONTHS[(r.usual_month || 1) - 1]} · add dates`);
+  const d = (x) => new Date(`${x}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const past = (r.ends_on || r.starts_on) < isoDay(new Date());
+  return h('div', {}, `${d(r.starts_on)}${r.ends_on ? ` – ${d(r.ends_on)}` : ''}`, ' ',
+    past ? pill('Over · add next year', 'red') : r.dates_confirmed ? pill('Confirmed', 'green') : pill('Expected', 'line'));
+}
+function melasView() {
+  return shell('melas', lazy(() => S.api.melas(), (rows) => {
+    const edit = async (r) => {
+      const v = await formDialog(r ? `Edit: ${r.name}` : 'Add a mela', [
+        { key: 'name', label: 'Name', value: r?.name, placeholder: 'Surajkund International Crafts Mela', required: true },
+        { key: 'place', label: 'Town or city', value: r?.place, placeholder: 'Faridabad', required: true },
+        { key: 'state', label: 'State', value: r?.state, placeholder: 'Haryana' },
+        { key: 'usual_month', label: 'Usually held in', value: r?.usual_month ?? '', options: [['', '—'], ...MONTHS.map((m, i) => [i + 1, m])] },
+        { key: 'starts_on', label: 'Next start date', type: 'date', value: r?.starts_on || '' },
+        { key: 'ends_on', label: 'Next end date', type: 'date', value: r?.ends_on || '' },
+        { key: 'dates_confirmed', label: 'Dates', value: r?.dates_confirmed ? '1' : '', options: [['', 'Expected (not confirmed yet)'], ['1', 'Confirmed by the organiser']] },
+        { key: 'recurs', label: 'Repeats', value: r?.recurs || 'yearly', options: [['yearly', 'Every year'], ['once', 'One time only']] },
+        { key: 'pahun_artisans', label: 'Pahun artisans there', type: 'number', value: r?.pahun_artisans ?? 0, min: 0 },
+        { key: 'link', label: 'Official website', value: r?.link, placeholder: 'https://…', hint: 'Must start with https://' },
+        { key: 'about', label: 'One line about it', type: 'textarea', value: r?.about },
+        { key: 'visible', label: 'Show in the app', value: r?.visible === false ? '' : '1', options: [['1', 'Yes'], ['', 'No, hide it']] },
+      ], 'Save', 'Look up the dates on the organiser’s website or by phone, then mark them confirmed.');
+      if (!v) return;
+      if (v.ends_on && v.starts_on && v.ends_on < v.starts_on) return toast('The end date is before the start date');
+      if (v.link && !/^https:\/\//.test(v.link)) return toast('The website must start with https://');
+      await S.api.saveMela(r?.id, { ...v, usual_month: v.usual_month ? Number(v.usual_month) : null, starts_on: v.starts_on || null, ends_on: v.ends_on || null,
+        dates_confirmed: v.dates_confirmed === '1', visible: v.visible === '1', pahun_artisans: Math.max(0, Math.round(v.pahun_artisans || 0)) });
+      toast('Saved'); route();
+    };
+    const today = isoDay(new Date());
+    const needs = rows.filter((r) => r.visible && r.recurs === 'yearly' && (!r.starts_on || (r.ends_on || r.starts_on) < today || !r.dates_confirmed));
+    const cols = [
+      { key: 'name', label: 'Mela', cell: (r) => h('div', {}, h('div', { class: 'name' }, r.name), h('div', { class: 'meta' }, [r.place, r.state].filter(Boolean).join(', '))) },
+      { key: 'usual_month', label: 'Usually', get: (r) => r.usual_month || 13, cell: (r) => (r.usual_month ? MONTHS[r.usual_month - 1] : '—') },
+      { key: 'starts_on', label: 'Next dates', get: (r) => r.starts_on || '9999', cell: melaDates },
+      { key: 'pahun_artisans', label: 'Pahun artisans', num: true, cell: (r) => num(r.pahun_artisans) },
+      { key: 'visible', label: 'In app', get: (r) => (r.visible ? 'Yes' : 'No'), cell: (r) => (r.visible ? 'Yes' : h('span', { class: 'mute' }, 'Hidden')) },
+      { key: 'updated_by', label: 'Last updated', get: (r) => r.updated_at, cell: (r) => h('div', { class: 'small' }, dateTime(r.updated_at), h('div', { class: 'meta' }, r.updated_by || '')) },
+      { key: 'act', label: '', sort: false, cell: (r) => h('button', { class: 'btn out sm', onclick: act(() => edit(r)) }, r.starts_on ? 'Edit' : 'Add dates') },
+    ];
+    return [
+      head('Melas', 'Craft fairs across India. Most come back every year: once one ends, look up next year’s dates and update them here. The app shows them straight away.',
+        h('div', { class: 'row' }, h('button', { class: 'btn', onclick: act(() => edit(null)) }, icon('plus'), 'Add a mela'), exportBtn('pahun-melas', cols.filter((c) => c.key !== 'act'), async () => rows))),
+      h('div', { class: 'stats' }, stat(num(rows.filter((r) => r.visible).length), 'In the app'), stat(num(needs.length), 'Need dates checked')),
+      h('div', { class: 'list' }, table(cols, rows, { empty: 'No melas yet.' }).el),
+    ];
+  }));
+}
+
+/* ---------- city meets organised by patrons, and their invites to named artisans ---------- */
+let meetsTab = 'invites';
+function meetsView() {
+  return shell('meets', lazy(() => Promise.all([S.api.cityMeets(), S.api.invites()]), ([meets, invites]) => {
+    const note = async (r) => {
+      const v = await formDialog(`Invite: ${r.artisan_name} to ${r.city}`, [{ key: 'staff_notes', label: 'Notes (staff only)', type: 'textarea', value: r.staff_notes }], 'Save',
+        `From ${r.patron_name || 'a patron'} · covers ${[r.covers_travel && 'travel', r.covers_stay && 'stay'].filter(Boolean).join(' and ') || 'nothing yet'}${r.note ? ` · “${r.note}”` : ''}`);
+      if (!v) return;
+      await S.api.setInvite(r.id, v); toast('Saved'); route();
+    };
+    const inviteCols = [
+      { key: 'created_at', label: 'Asked', get: (r) => r.created_at?.slice(0, 10), cell: (r) => h('span', {}, dateTime(r.created_at), isToday(r.created_at) ? pill('New', 'red') : null) },
+      { key: 'status', label: 'Step', get: (r) => INVITE_STATUS[r.status], cell: (r) => h('select', { class: 'input sm', onchange: act(async (e) => { await S.api.setInvite(r.id, { status: e.target.value }); toast('Updated'); }) }, Object.entries(INVITE_STATUS).map(([k, l]) => h('option', { value: k, selected: r.status === k }, l))) },
+      { key: 'artisan_name', label: 'Artisan', cell: (r) => h('div', { class: 'name' }, r.artisan_name) },
+      { key: 'city', label: 'To city' },
+      { key: 'patron_name', label: 'Patron' },
+      { key: 'covers', label: 'Patrons cover', get: (r) => [r.covers_travel && 'Travel', r.covers_stay && 'Stay'].filter(Boolean).join(', '), cell: (r) => [r.covers_travel && 'Travel', r.covers_stay && 'Stay'].filter(Boolean).join(', ') || h('span', { class: 'mute' }, '—') },
+      { key: 'act', label: '', sort: false, cell: (r) => h('button', { class: 'btn out sm', onclick: act(() => note(r)) }, 'Notes') },
+    ];
+    const meetCols = [
+      { key: 'starts_at', label: 'When', cell: (r) => dateTime(r.starts_at) },
+      { key: 'title', label: 'Meet', cell: (r) => h('div', {}, h('div', { class: 'name' }, r.title), h('div', { class: 'meta' }, [r.venue, r.artisan_name && `with ${r.artisan_name}`].filter(Boolean).join(' · '))) },
+      { key: 'city', label: 'City' },
+      { key: 'host_name', label: 'Organised by' },
+      { key: 'going', label: 'Going', num: true, cell: (r) => `${num(r.going)} / ${num(r.seats)}` },
+      { key: 'pass_inr', label: 'Pass', num: true, cell: (r) => (r.pass_inr ? inr(r.pass_inr) : 'Free') },
+      { key: 'status', label: 'Status', cell: (r) => (r.status === 'open' ? h('button', { class: 'btn ghost sm', onclick: act(async () => { if (!(await confirmDialog('Cancel this meet?', 'It disappears from the app. People going are not told automatically.', 'Cancel meet', true))) return; await S.api.setCityMeet(r.id, { status: 'cancelled' }); toast('Cancelled'); route(); }) }, 'Cancel meet') : h('span', { class: 'mute' }, r.status === 'done' ? 'Done' : 'Cancelled')) },
+    ];
+    const openInv = invites.filter((r) => ['new', 'asked', 'accepted'].includes(r.status));
+    return [
+      head('City meets & invites', 'Patrons organise meets in their own city. When they want an artisan to come, they invite one by name and say which costs they cover; call the artisan and arrange the visit.'),
+      h('div', { class: 'stats' }, stat(num(invites.filter((r) => r.status === 'new').length), 'New invites'), stat(num(meets.filter((r) => r.status === 'open').length), 'Meets coming up')),
+      chips([['invites', 'Artisan invites'], ['meets', 'City meets']], meetsTab, (k) => { meetsTab = k; route(); }, { invites: openInv.length, meets: meets.length }),
+      meetsTab === 'invites'
+        ? h('div', { class: 'list' }, table(inviteCols, invites, { empty: 'No invites yet.' }).el)
+        : h('div', { class: 'list' }, table(meetCols, meets, { empty: 'No city meets yet.' }).el),
+    ];
+  }));
+}
+
 /* ---------- inbox (website contact form) ---------- */
 let inboxTab = 'open';
 function inboxView() {
@@ -679,7 +771,7 @@ function logsView() {
     { key: 'message', label: 'Message', cell: (e) => h('details', {}, h('summary', {}, e.message), h('pre', { class: 'small' }, e.details || '')) , get: (e) => e.message },
     { key: 'details', label: 'Details', get: (e) => e.details, sort: false, cell: () => '' },
   ].filter((c) => c.key !== 'details');
-  const WHAT = { settings: 'Settings', admins: 'Staff', partners: 'Partner', orders: 'Order', bookings: 'Booking', requests: 'Request', class_requests: 'Class request', commissions: 'Commission', push_templates: 'Push template', push_sends: 'Push send', monthly_numbers: 'Monthly numbers', reminders: 'Reminder', contact_messages: 'Inbox', crafts: 'Craft' };
+  const WHAT = { settings: 'Settings', admins: 'Staff', partners: 'Partner', orders: 'Order', bookings: 'Booking', requests: 'Request', class_requests: 'Class request', melas: 'Mela', city_meets: 'City meet', artisan_invites: 'Artisan invite', commissions: 'Commission', push_templates: 'Push template', push_sends: 'Push send', monthly_numbers: 'Monthly numbers', reminders: 'Reminder', contact_messages: 'Inbox', crafts: 'Craft' };
   const diff = (a) => {
     if (!a.old || !a.new) return a.action === 'insert' ? 'Added' : 'Deleted';
     const keys = Object.keys(a.new).filter((k) => !['updated_at', 'reviewed_at', 'reviewed_by', 'handled_at', 'handled_by', 'paid_at', 'paid_out_at'].includes(k) && JSON.stringify(a.old[k]) !== JSON.stringify(a.new[k]));
@@ -790,7 +882,7 @@ const BASE_TITLE = 'Pahun operations';
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { S.unseen = 0; document.title = BASE_TITLE; } });
 
 /* ---------- routing ---------- */
-const VIEWS = { dashboard: dashboardView, metrics: metricsView, users: usersView, partners: partnersView, agents: agentsView, orders: ordersView, bookings: bookingsView, classes: classesView, requests: requestsView, inbox: inboxView, push: pushView, logs: logsView, reminders: remindersView, settings: settingsView };
+const VIEWS = { dashboard: dashboardView, metrics: metricsView, users: usersView, partners: partnersView, agents: agentsView, orders: ordersView, bookings: bookingsView, classes: classesView, melas: melasView, meets: meetsView, requests: requestsView, inbox: inboxView, push: pushView, logs: logsView, reminders: remindersView, settings: settingsView };
 async function route() {
   const hash = location.hash.slice(1) || 'dashboard';
   S.view = hash.split('-')[0];

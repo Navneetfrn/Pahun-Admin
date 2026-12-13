@@ -22,6 +22,8 @@ export const LIMITS = {
   uploadsPerArtisan: 20,
   asksPerPatron: 20,
   classRequestsPerArtisan: 5,
+  meetsPerPatron: 3,
+  invitesPerPatron: 5,
   checkoutsPerPatron: 30,
   notifyFollowersHours: 12,
   campaignSendsPerDay: 3,

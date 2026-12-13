@@ -103,6 +103,13 @@ async function live({ supabaseUrl, supabaseAnonKey }) {
     setRequest: (id, p) => patch('requests', id, p),
     classRequests: () => openAndRecent('class_requests', 'status', ['new', 'venue', 'open']),
     setClassRequest: (id, p) => patch('class_requests', id, { ...p, handled_by: session.user.email, handled_at: new Date().toISOString() }),
+    melas: () => sb.from('melas').select('*').order('usual_month', { ascending: true, nullsFirst: false }).order('name').limit(500).then(must),
+    saveMela: (id, p) => (id ? patch('melas', id, { ...p, updated_by: session.user.email, updated_at: new Date().toISOString() })
+      : sb.from('melas').insert({ ...p, updated_by: session.user.email }).select().single().then(must)),
+    cityMeets: () => sb.from('city_meets').select('*').order('starts_at', { ascending: false }).limit(500).then(must),
+    setCityMeet: (id, p) => patch('city_meets', id, p),
+    invites: () => openAndRecent('artisan_invites', 'status', ['new', 'asked', 'accepted']),
+    setInvite: (id, p) => patch('artisan_invites', id, { ...p, handled_by: session.user.email, handled_at: new Date().toISOString() }),
     contacts: () => openAndRecent('contact_messages', 'status', ['new']),
     setContact: (id, p) => patch('contact_messages', id, { ...p, handled_by: session.user.email, handled_at: new Date().toISOString() }),
 
@@ -235,6 +242,16 @@ function demo() {
     setRequest: (id, p) => update('requests', D.requests, id, p),
     classRequests: () => later([...D.classRequests].sort((a, b) => b.created_at.localeCompare(a.created_at))),
     setClassRequest: (id, p) => update('class_requests', D.classRequests, id, { ...p, handled_by: me, handled_at: new Date().toISOString() }),
+    melas: () => later([...D.melas].sort((a, b) => (a.usual_month || 13) - (b.usual_month || 13) || a.name.localeCompare(b.name))),
+    saveMela: (id, p) => {
+      if (id) return update('melas', D.melas, id, { ...p, updated_by: me, updated_at: new Date().toISOString() });
+      const r = { id: crypto.randomUUID(), recurs: 'yearly', visible: true, pahun_artisans: 0, about: '', link: '', image: '', ...p, updated_by: me, updated_at: new Date().toISOString() };
+      D.melas.push(r); log('melas', r.id, 'insert', null, r); return later(r);
+    },
+    cityMeets: () => later([...D.cityMeets].sort((a, b) => b.starts_at.localeCompare(a.starts_at))),
+    setCityMeet: (id, p) => update('city_meets', D.cityMeets, id, p),
+    invites: () => later([...D.invites].sort((a, b) => b.created_at.localeCompare(a.created_at))),
+    setInvite: (id, p) => update('artisan_invites', D.invites, id, { ...p, handled_by: me, handled_at: new Date().toISOString() }),
     contacts: () => later([...D.contacts].sort((a, b) => b.created_at.localeCompare(a.created_at))),
     setContact: (id, p) => update('contact_messages', D.contacts, id, { ...p, handled_by: me, handled_at: new Date().toISOString() }),
 

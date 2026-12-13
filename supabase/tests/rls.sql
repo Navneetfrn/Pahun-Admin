@@ -172,6 +172,39 @@ select t.ok(t.try('update class_requests set price_inr = 1 where id = ''00000000
 reset role;
 delete from class_requests where id = '00000000-0000-0000-0000-0000000000e1';
 
+/* ---------- melas, city meets, artisan invites ---------- */
+update profiles set city = 'Mumbai' where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000c');
+insert into city_meets (id, host_id, host_name, city, title, starts_at) values
+  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000a', 'Asha', 'Mumbai', 'Chai meet', now() + interval '20 hours');
+insert into city_meet_rsvps (meet_id, user_id) values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000a'), ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000c');
+select t.ok((select going from city_meets where id = '00000000-0000-0000-0000-0000000000f1') = 2, 'going counts itself');
+set role anon;
+select t.ok((select count(*) from melas) >= 10, 'anyone can read the melas list');
+select t.ok(t.try('update melas set starts_on = null') = '42501', 'visitors cannot change mela dates');
+set role authenticated;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000a","aal":"aal1"}';
+select t.try('update melas set starts_on = null');
+select t.ok((select count(*) from melas where starts_on is null) < (select count(*) from melas), 'a patron cannot change mela dates');
+select t.ok(t.try('insert into city_meets (city, title, starts_at) values (''Pune'', ''x'', now())') = '42501', 'nobody adds city meets from the app directly');
+select t.ok(t.try('insert into city_meet_rsvps (meet_id, user_id) values (''00000000-0000-0000-0000-0000000000f1'', ''00000000-0000-0000-0000-00000000000a'')') = '42501', 'RSVPs go through the server');
+select t.ok((select count(*) from city_meet_rsvps) = 1, 'a patron sees only their own RSVP');
+select t.ok((select count(*) from city_meets) = 1, 'a signed-in patron sees open meets');
+select t.ok(t.try('insert into artisan_invites (artisan_name, city) values (''x'', ''Pune'')') = '42501', 'nobody adds invites from the app directly');
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000005f","email":"staff@pahun.in","aal":"aal2"}';
+select t.ok(t.try('update melas set starts_on = ''2028-02-01'', ends_on = ''2028-02-15'', dates_confirmed = true where name = ''Surajkund International Crafts Mela''') = 'ok', 'staff update next year''s mela dates');
+reset role;
+select t.ok((select starts_on from melas where name = 'Surajkund International Crafts Mela') = '2028-02-01', 'the new dates are saved');
+update melas set starts_on = '2027-02-01', ends_on = '2027-02-15', dates_confirmed = false where name = 'Surajkund International Crafts Mela';
+insert into push_tokens (user_id, token, platform) values ('00000000-0000-0000-0000-00000000000c', 'ExponentPushToken[test-c]', 'android') on conflict do nothing;
+insert into push_jobs (kind, meet_id, title, body) values ('city', '00000000-0000-0000-0000-0000000000f1', 't', 'b');
+select t.ok((select (push_batch(max(id), 500) -> 'rows')::text from push_jobs where kind = 'city') like '%test-c%', 'patrons in the meet''s city are told (not the host)');
+select t.ok((select (push_batch(max(id), 500) -> 'rows')::text from push_jobs where kind = 'city') not like '%00000000-0000-0000-0000-00000000000a%', 'the host is not told about their own meet');
+select t.ok(public.city_meet_reminders() = 1 and public.city_meet_reminders() = 0, 'a meet tomorrow reminds people going, once');
+select t.ok((select (push_batch(max(id), 500) -> 'rows')::text from push_jobs where kind = 'meet') like '%test-c%', 'the reminder goes to people going');
+delete from push_jobs where meet_id = '00000000-0000-0000-0000-0000000000f1';
+delete from push_tokens where token = 'ExponentPushToken[test-c]';
+delete from city_meets where id = '00000000-0000-0000-0000-0000000000f1';
+
 /* ---------- limits ---------- */
 select t.ok(public.take_daily_slot('919000000001', 'sms-test', 2) and public.take_daily_slot('919000000001', 'sms-test', 2)
   and not public.take_daily_slot('919000000001', 'sms-test', 2), 'daily limit stops the third code');

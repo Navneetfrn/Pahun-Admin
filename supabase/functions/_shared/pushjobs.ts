@@ -6,8 +6,10 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { removeDeadTokens, sendPush, type PushMsg } from './push.ts';
 
-type Job = { id: number; kind: 'campaign' | 'followers'; send_id: string | null; title: string; body: string; data: Record<string, unknown>;
+type Job = { id: number; kind: 'campaign' | 'followers' | 'city' | 'meet'; send_id: string | null; title: string; body: string; data: Record<string, unknown>;
   cursor: string | null; people: number; sent: number; failed: number; created_at: string };
+/** Android channel per kind; each matches a switch people can turn off in the app. */
+const CHANNEL = { campaign: 'updates', city: 'updates', followers: 'followed', meet: 'orders' } as const;
 export type Sender = (m: PushMsg[]) => Promise<{ sent: number; failed: number; dead: string[] }>;
 
 async function save(db: SupabaseClient, job: Job, done: boolean) {
@@ -34,7 +36,7 @@ async function runJob(db: SupabaseClient, send: Sender, job: Job, until: number)
       if (le) throw le;
     }
     await save(db, job, false); // place saved before sending
-    const r = await send(rows.map((x) => ({ to: x.t, title: job.title, body: job.body, data: job.data, channelId: job.kind === 'campaign' ? 'updates' : 'followed' })));
+    const r = await send(rows.map((x) => ({ to: x.t, title: job.title, body: job.body, data: job.data, channelId: CHANNEL[job.kind] })));
     await removeDeadTokens(db, r.dead);
     job.sent += r.sent;
     job.failed += r.failed;

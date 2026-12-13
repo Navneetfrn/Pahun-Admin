@@ -133,6 +133,32 @@ export function makeDemo() {
     const status = i < 3 ? 'new' : pick(['venue', 'open', 'done', 'declined']);
     return { id: uid(), created_at: new Date(t0 - int(0, 40) * DAY + 3_600_000 * int(8, 20)).toISOString(), artisan_id: a?.id || null, artisan_name: a?.name || 'Artisan', title: pick(classTitles), city: pick(['Delhi', 'Mumbai', 'Bengaluru', 'Pune', 'Jaipur', 'Kolkata']), seats: pick([10, 15, 20, 30]), price_inr: pick([0, 0, 800, 1200]), booking_days: pick([7, 14, 21]), status, venue: status === 'new' ? '' : pick(['Dilli Haat, INA', 'Artisans Centre, Kala Ghoda', 'Community hall, Koregaon Park']), class_date: status === 'new' ? null : isoDay(t0 + int(5, 40) * DAY), notes: '', handled_by: null, handled_at: null };
   });
+  const mela = (name, place, state, usual_month, starts_on, ends_on, dates_confirmed, pahun_artisans) => ({ id: uid(), name, place, state, recurs: 'yearly', usual_month, starts_on, ends_on, dates_confirmed, about: '', link: '', image: '', pahun_artisans, visible: true, updated_by: null, updated_at: new Date(t0 - int(1, 90) * DAY).toISOString() });
+  const melas = [
+    mela('Surajkund International Crafts Mela', 'Faridabad', 'Haryana', 2, '2027-02-01', '2027-02-15', false, 38),
+    mela('Shilpgram Utsav', 'Udaipur', 'Rajasthan', 12, '2026-12-21', '2026-12-30', true, 18),
+    mela('Dilli Haat Crafts Bazaar', 'Delhi', 'Delhi', 12, '2026-12-01', '2026-12-20', true, 12),
+    mela('Kala Ghoda Arts Festival', 'Mumbai', 'Maharashtra', 2, null, null, false, 0),
+    mela('Taj Mahotsav', 'Agra', 'Uttar Pradesh', 2, '2027-02-18', '2027-02-27', false, 0),
+    mela('Hornbill Festival', 'Kisama', 'Nagaland', 12, '2027-12-01', '2027-12-10', false, 0),
+    mela('Rann Utsav', 'Dhordo, Kutch', 'Gujarat', 11, null, null, false, 0),
+    mela('Pushkar Fair', 'Pushkar', 'Rajasthan', 11, null, null, false, 24),
+    mela('India International Trade Fair', 'Delhi', 'Delhi', 11, '2027-11-14', '2027-11-27', false, 0),
+    mela('Bali Jatra', 'Cuttack', 'Odisha', 11, null, null, false, 0),
+    mela('Lucknow Mahotsav', 'Lucknow', 'Uttar Pradesh', 11, null, null, false, 0),
+    mela('Hampi Utsav', 'Hampi', 'Karnataka', 1, null, null, false, 0),
+    mela('Dastkar Nature Bazaar', 'Delhi', 'Delhi', 10, null, null, false, 0),
+    mela('Kullu Dussehra', 'Kullu', 'Himachal Pradesh', 10, null, null, false, 0),
+  ];
+  const meetTitles = ['Madhubani evening with Ananya', 'Blue pottery chai meet', 'Weavers and patrons brunch', 'Warli on the terrace'];
+  const cityMeets = Array.from({ length: 6 }, (_, i) => {
+    const host = name(); const a = pick(approved('artisan'));
+    return { id: uid(), created_at: new Date(t0 - int(1, 20) * DAY).toISOString(), host_id: null, host_name: host, city: pick(['Mumbai', 'Bengaluru', 'Delhi', 'Pune', 'Hyderabad']), title: pick(meetTitles), venue: pick(['Prithvi Café, Juhu', 'Cubbon Park bandstand', 'India Habitat Centre', '']), starts_at: new Date(t0 + int(-5, 40) * DAY + 17 * 3_600_000).toISOString(), pass_inr: pick([0, 0, 500, 1000]), seats: pick([20, 30, 50]), artisan_id: i % 2 ? a?.id || null : null, artisan_name: i % 2 ? a?.name || '' : '', about: '', going: int(3, 28), status: i === 5 ? 'done' : 'open', reminded: false };
+  });
+  const invites = Array.from({ length: 5 }, (_, i) => {
+    const n = name(); const a = pick(approved('artisan'));
+    return { id: uid(), created_at: new Date(t0 - int(0, 25) * DAY + 3_600_000 * int(8, 20)).toISOString(), patron_id: null, patron_name: n, artisan_id: a?.id || null, artisan_name: a?.name || 'Artisan', city: pick(['Mumbai', 'Bengaluru', 'Pune', 'Chennai']), meet_id: null, covers_travel: R() < 0.7, covers_stay: R() < 0.5, note: pick(['', 'About 20 of us will chip in', 'Would love a live demo']), status: i < 2 ? 'new' : pick(['asked', 'accepted', 'declined']), staff_notes: '', handled_by: null, handled_at: null };
+  });
   const msgs = ['How do I track my order?', 'I want to sell my paintings on Pahun. How do I join?', 'Can you deliver to Singapore?', 'We are a design magazine and would like to feature three artisans.', 'Please delete my account and data.', 'My payment went through but the order shows pending.', 'Do you offer corporate gifting?'];
   const contacts = Array.from({ length: 16 }, (_, i) => {
     const n = name(); const m = pick(msgs);
@@ -175,7 +201,7 @@ export function makeDemo() {
     { id: 1, at: new Date(t0 - 9 * DAY + 10 * 3_600_000).toISOString(), by: 'navneet@pahun.in', what: 'admins', row_id: 'asha@pahun.in', action: 'insert', old: null, new: { email: 'asha@pahun.in', name: 'Asha' } },
   ];
   const settings = { platform_fee_pct: 12, booking_fee: 199, agent_commission_pct: 20 };
-  return { users, activity, partners, events, orders, commissions, bookings, requests, classRequests, contacts, nps, errors, monthly, templates, sends, reminders, audit, settings };
+  return { users, activity, partners, events, orders, commissions, bookings, requests, classRequests, melas, cityMeets, invites, contacts, nps, errors, monthly, templates, sends, reminders, audit, settings };
 }
 
 /* ---------- the same numbers the database functions return, computed from the demo data ---------- */
