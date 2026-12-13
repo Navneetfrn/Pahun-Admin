@@ -101,6 +101,8 @@ async function live({ supabaseUrl, supabaseAnonKey }) {
     setBooking: (id, p) => patch('bookings', id, p),
     requests: () => openAndRecent('requests', 'status', ['new', 'with_artisan', 'quoted']),
     setRequest: (id, p) => patch('requests', id, p),
+    classRequests: () => openAndRecent('class_requests', 'status', ['new', 'venue', 'open']),
+    setClassRequest: (id, p) => patch('class_requests', id, { ...p, handled_by: session.user.email, handled_at: new Date().toISOString() }),
     contacts: () => openAndRecent('contact_messages', 'status', ['new']),
     setContact: (id, p) => patch('contact_messages', id, { ...p, handled_by: session.user.email, handled_at: new Date().toISOString() }),
 
@@ -231,6 +233,8 @@ function demo() {
     setBooking: (id, p) => update('bookings', D.bookings, id, p),
     requests: () => later([...D.requests].sort((a, b) => b.created_at.localeCompare(a.created_at))),
     setRequest: (id, p) => update('requests', D.requests, id, p),
+    classRequests: () => later([...D.classRequests].sort((a, b) => b.created_at.localeCompare(a.created_at))),
+    setClassRequest: (id, p) => update('class_requests', D.classRequests, id, { ...p, handled_by: me, handled_at: new Date().toISOString() }),
     contacts: () => later([...D.contacts].sort((a, b) => b.created_at.localeCompare(a.created_at))),
     setContact: (id, p) => update('contact_messages', D.contacts, id, { ...p, handled_by: me, handled_at: new Date().toISOString() }),
 

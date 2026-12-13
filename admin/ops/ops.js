@@ -4,7 +4,7 @@
    orders, bookings, agents, push campaigns, monitoring, reminders and settings. */
 import { h, fill, icon, toast, num, inr, pct, ago, dateFmt, dateTime, isToday, monthLabel, contactLinks, confirmDialog, formDialog, fold, lazy, table, exportBtn, lineChart, barChart, spark, downloadXlsx } from './ui.js';
 import { connect, isoDay } from './data.js';
-import { PARTNER_TYPES, PAID_TYPES, PARTNER_STATUS, ORDER_STATUS, BOOKING_STATUS, REQUEST_STATUS, SEGMENTS, SCREENS, ACTIVITY, BANDS } from './model.js';
+import { PARTNER_TYPES, PAID_TYPES, PARTNER_STATUS, ORDER_STATUS, BOOKING_STATUS, CLASS_STATUS, REQUEST_STATUS, SEGMENTS, SCREENS, ACTIVITY, BANDS } from './model.js';
 
 // Refuse to run inside another site's frame (GitHub Pages can't send the header that does this).
 if (window.top !== window.self) { document.body.textContent = 'This page can’t be shown inside another site.'; throw new Error('framed'); }
@@ -29,7 +29,7 @@ const privacy = () => h('div', { class: 'privacy small' }, 'Personal details her
 const NAV = [
   ['Overview', [['dashboard', 'Dashboard', 'home'], ['metrics', 'Metrics & numbers', 'chart']]],
   ['People', [['users', 'Users', 'users'], ['partners', 'Partners & approvals', 'partners'], ['agents', 'Agents', 'agents']]],
-  ['Business', [['orders', 'Orders', 'orders'], ['bookings', 'Bookings', 'bookings'], ['requests', 'Custom requests', 'requests'], ['inbox', 'Inbox', 'inbox']]],
+  ['Business', [['orders', 'Orders', 'orders'], ['bookings', 'Bookings', 'bookings'], ['classes', 'Class requests', 'bookings'], ['requests', 'Custom requests', 'requests'], ['inbox', 'Inbox', 'inbox']]],
   ['Run', [['push', 'Push campaigns', 'push'], ['logs', 'Logs', 'logs'], ['reminders', 'Reminders', 'bell'], ['settings', 'Settings', 'settings']]],
 ];
 function shell(active, content) {
@@ -547,6 +547,36 @@ function requestsView() {
   }));
 }
 
+/* ---------- offline classes: artisans asking Pahun to organise a class ---------- */
+function classesView() {
+  return shell('classes', lazy(() => S.api.classRequests(), (rows) => {
+    const setUp = async (r) => {
+      const v = await formDialog(`Set up: ${r.title}`, [
+        { key: 'venue', label: 'Venue', value: r.venue, placeholder: 'Dilli Haat, INA', required: true },
+        { key: 'class_date', label: 'Class date', type: 'date', value: r.class_date || '', required: true },
+        { key: 'notes', label: 'Notes (staff only)', type: 'textarea', value: r.notes },
+      ], 'Save', `${r.artisan_name} · ${r.city} · ${r.seats} seats · ${r.price_inr ? inr(r.price_inr) + ' a seat (asked)' : 'free'}`);
+      if (!v) return;
+      await S.api.setClassRequest(r.id, { ...v, status: r.status === 'new' ? 'venue' : r.status });
+      toast('Saved'); route();
+    };
+    const cols = [
+      { key: 'created_at', label: 'Asked', get: (r) => r.created_at?.slice(0, 10), cell: (r) => h('span', {}, dateTime(r.created_at), isToday(r.created_at) ? pill('New', 'red') : null) },
+      { key: 'status', label: 'Step', get: (r) => CLASS_STATUS[r.status], cell: (r) => h('select', { class: 'input sm', onchange: act(async (e) => { await S.api.setClassRequest(r.id, { status: e.target.value }); toast('Updated'); }) }, Object.entries(CLASS_STATUS).map(([k, l]) => h('option', { value: k, selected: r.status === k }, l))) },
+      { key: 'title', label: 'Class', cell: (r) => h('div', {}, h('div', { class: 'name' }, r.title), h('div', { class: 'meta' }, `${r.seats} seats · ${r.price_inr ? `${inr(r.price_inr)} a seat` : 'Free'} · booking ${r.booking_days} days`)) },
+      { key: 'artisan_name', label: 'Artisan' },
+      { key: 'city', label: 'City' },
+      { key: 'venue', label: 'Venue and date', cell: (r) => r.venue ? h('div', {}, r.venue, h('div', { class: 'meta' }, dateFmt(r.class_date ? `${r.class_date}T00:00:00` : null))) : h('span', { class: 'warn' }, 'Find a venue') },
+      { key: 'act', label: '', sort: false, cell: (r) => h('button', { class: 'btn out sm', onclick: act(() => setUp(r)) }, r.venue ? 'Edit' : 'Set venue') },
+    ];
+    return [
+      head('Class requests', 'Artisans asking Pahun to organise an offline class. Find the venue, set the date, spread the word, then open seats.', exportBtn('pahun-class-requests', cols, async () => rows)),
+      h('div', { class: 'stats' }, stat(num(rows.filter((r) => r.status === 'new').length), 'Need a venue'), stat(num(rows.filter((r) => r.status === 'open').length), 'Seats open')),
+      h('div', { class: 'list' }, table(cols, rows, { empty: 'No class requests yet.' }).el),
+    ];
+  }));
+}
+
 /* ---------- inbox (website contact form) ---------- */
 let inboxTab = 'open';
 function inboxView() {
@@ -649,7 +679,7 @@ function logsView() {
     { key: 'message', label: 'Message', cell: (e) => h('details', {}, h('summary', {}, e.message), h('pre', { class: 'small' }, e.details || '')) , get: (e) => e.message },
     { key: 'details', label: 'Details', get: (e) => e.details, sort: false, cell: () => '' },
   ].filter((c) => c.key !== 'details');
-  const WHAT = { settings: 'Settings', admins: 'Staff', partners: 'Partner', orders: 'Order', bookings: 'Booking', requests: 'Request', commissions: 'Commission', push_templates: 'Push template', push_sends: 'Push send', monthly_numbers: 'Monthly numbers', reminders: 'Reminder', contact_messages: 'Inbox', crafts: 'Craft' };
+  const WHAT = { settings: 'Settings', admins: 'Staff', partners: 'Partner', orders: 'Order', bookings: 'Booking', requests: 'Request', class_requests: 'Class request', commissions: 'Commission', push_templates: 'Push template', push_sends: 'Push send', monthly_numbers: 'Monthly numbers', reminders: 'Reminder', contact_messages: 'Inbox', crafts: 'Craft' };
   const diff = (a) => {
     if (!a.old || !a.new) return a.action === 'insert' ? 'Added' : 'Deleted';
     const keys = Object.keys(a.new).filter((k) => !['updated_at', 'reviewed_at', 'reviewed_by', 'handled_at', 'handled_by', 'paid_at', 'paid_out_at'].includes(k) && JSON.stringify(a.old[k]) !== JSON.stringify(a.new[k]));
@@ -760,7 +790,7 @@ const BASE_TITLE = 'Pahun operations';
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { S.unseen = 0; document.title = BASE_TITLE; } });
 
 /* ---------- routing ---------- */
-const VIEWS = { dashboard: dashboardView, metrics: metricsView, users: usersView, partners: partnersView, agents: agentsView, orders: ordersView, bookings: bookingsView, requests: requestsView, inbox: inboxView, push: pushView, logs: logsView, reminders: remindersView, settings: settingsView };
+const VIEWS = { dashboard: dashboardView, metrics: metricsView, users: usersView, partners: partnersView, agents: agentsView, orders: ordersView, bookings: bookingsView, classes: classesView, requests: requestsView, inbox: inboxView, push: pushView, logs: logsView, reminders: remindersView, settings: settingsView };
 async function route() {
   const hash = location.hash.slice(1) || 'dashboard';
   S.view = hash.split('-')[0];
