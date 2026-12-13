@@ -31,6 +31,7 @@ delete from auth.users where id in ('00000000-0000-0000-0000-00000000000a', '000
   '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000005f', '00000000-0000-0000-0000-0000000000ee');
 delete from admins where email in ('staff@pahun.in', 'owner@pahun.in');
 delete from usage_slots where kind = 'sms-test';
+delete from class_requests where id = '00000000-0000-0000-0000-0000000000e1';
 
 -- People: A and C are patrons, B an approved artisan, H an artisan still waiting, S staff.
 insert into auth.users (id, phone, email, email_confirmed_at, raw_user_meta_data) values
@@ -152,6 +153,24 @@ update partners set status = 'approved' where id = '00000000-0000-0000-0000-0000
 select t.ok((select visible and verified from artisans where id = '00000000-0000-0000-0000-0000000000a1'), 'approval puts the artisan page live');
 update partners set status = 'suspended' where id = '00000000-0000-0000-0000-0000000000c2';
 select t.ok((select not visible from artisans where id = '00000000-0000-0000-0000-0000000000a1'), 'suspending takes the page down');
+
+/* ---------- class requests (offline classes) ---------- */
+insert into class_requests (id, artisan_id, artisan_name, title, city, seats) values
+  ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-00000000000b', 'Bina', 'Madhubani for beginners', 'Delhi', 20);
+set role authenticated;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000a","aal":"aal1"}';
+select t.ok((select count(*) from class_requests) = 0, 'a patron sees no class requests');
+select t.ok(t.try('insert into class_requests (title, city, seats) values (''x'', ''Delhi'', 10)') = '42501', 'nobody adds class requests from the app directly');
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000b","aal":"aal1"}';
+select t.ok((select count(*) from class_requests) = 1, 'an artisan sees their own class request');
+select t.try('update class_requests set status = ''open''');
+select t.ok((select status from class_requests) = 'new', 'an artisan cannot open seats themselves');
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000005f","email":"staff@pahun.in","aal":"aal2"}';
+select t.ok(t.try('update class_requests set status = ''venue'', venue = ''Dilli Haat'' where id = ''00000000-0000-0000-0000-0000000000e1''') = 'ok', 'staff move a class request on');
+select t.ok((select status from class_requests where id = '00000000-0000-0000-0000-0000000000e1') = 'venue', 'the class request shows the new step');
+select t.ok(t.try('update class_requests set price_inr = 1 where id = ''00000000-0000-0000-0000-0000000000e1''') = '42501', 'staff cannot change the artisan''s asked price from the browser');
+reset role;
+delete from class_requests where id = '00000000-0000-0000-0000-0000000000e1';
 
 /* ---------- limits ---------- */
 select t.ok(public.take_daily_slot('919000000001', 'sms-test', 2) and public.take_daily_slot('919000000001', 'sms-test', 2)

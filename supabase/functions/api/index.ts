@@ -21,6 +21,7 @@
  *   GET    /me/orders                GET /artisan/orders
  *   POST   /orders/:id/confirm-delivery      POST /artisan/orders/:id/packed      POST /artisan/orders/:id/ship
  *   GET    /shipments/:awb/track
+ *   POST   /classes/request          { title, city, seats, inr, days }  artisan asks Pahun to organise an offline class
  *   DELETE /me                       delete the account (needs a sign-in in the last 10 minutes)
  */
 import { caller, service, type Caller } from '../_shared/auth.ts';
@@ -322,6 +323,28 @@ async function track({ me, parts }: Ctx) {
   return json({ status: acts[0]?.activity ?? 'Booked', events: acts.map((a) => ({ at: a.date, status: a.activity, location: a.location })) });
 }
 
+/* ---------- offline classes ---------- */
+/** An artisan asks Pahun to organise an offline class. Staff pick it up in the admin panel. */
+async function classRequest({ me, body }: Ctx) {
+  const a = await myArtisan(me);
+  if (!a) return fail('Only artisans can organise a class', 403);
+  const title = text(body.title, 60);
+  const city = text(body.city, 40);
+  if (!title || !city) return fail('Add what you will teach and the city');
+  const int = (v: unknown, lo: number, hi: number, d: number) => {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d;
+  };
+  if (!(await takeDailySlot(db, me.id, 'class-request', LIMITS.classRequestsPerArtisan))) return fail('You have sent many class requests today. Try again tomorrow.', 429);
+  // The price is only the artisan's wish; staff confirm the final price before seats open.
+  const { data, error } = await db.from('class_requests').insert({
+    artisan_id: me.id, artisan_name: a.name ?? '', title, city,
+    seats: int(body.seats, 5, 60, 20), price_inr: int(body.inr, 0, 20000, 0), booking_days: int(body.days, 3, 30, 14),
+  }).select('id').single();
+  if (error) throw error;
+  return json({ id: data.id, status: 'new' });
+}
+
 /* ---------- delete account ---------- */
 async function deleteMe({ me }: Ctx) {
   // Asks to sign in again: the last sign-in must be in the last 10 minutes.
@@ -396,6 +419,7 @@ Deno.serve(serve(async (req) => {
       case 'POST /artisan/orders/:id/packed': return await packed(ctx);
       case 'POST /artisan/orders/:id/ship': return await ship(ctx);
       case 'GET /shipments/:id/track': return await track(ctx);
+      case 'POST /classes/request': return await classRequest(ctx);
       case 'DELETE /me': return await deleteMe(ctx);
       default: return fail('Not found', 404);
     }

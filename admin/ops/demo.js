@@ -127,6 +127,12 @@ export function makeDemo() {
     const n = name();
     return { id: uid(), created_at: new Date(t0 - int(0, 70) * DAY + 3_600_000 * int(8, 20)).toISOString(), status: i < 5 ? 'new' : pick(['with_artisan', 'quoted', 'won', 'won', 'lost']), patron_name: n, patron_phone: fakePhone(), patron_email: mailOf(n), artisan_name: pick(approved('artisan'))?.name, craft: pick(CRAFTS), budget: int(3, 60) * 1000, note: pick(['Wedding gift, needs it in 3 weeks', 'Large wall piece for a hotel lobby', 'Set of 12 for corporate gifting', 'Custom colours to match a room']) };
   });
+  const classTitles = ['Madhubani for beginners', 'Paint a blue pottery tile', 'Warli on a clay wall', 'Block printing a scarf', 'Dhokra casting demo'];
+  const classRequests = Array.from({ length: 7 }, (_, i) => {
+    const a = pick(approved('artisan'));
+    const status = i < 3 ? 'new' : pick(['venue', 'open', 'done', 'declined']);
+    return { id: uid(), created_at: new Date(t0 - int(0, 40) * DAY + 3_600_000 * int(8, 20)).toISOString(), artisan_id: a?.id || null, artisan_name: a?.name || 'Artisan', title: pick(classTitles), city: pick(['Delhi', 'Mumbai', 'Bengaluru', 'Pune', 'Jaipur', 'Kolkata']), seats: pick([10, 15, 20, 30]), price_inr: pick([0, 0, 800, 1200]), booking_days: pick([7, 14, 21]), status, venue: status === 'new' ? '' : pick(['Dilli Haat, INA', 'Artisans Centre, Kala Ghoda', 'Community hall, Koregaon Park']), class_date: status === 'new' ? null : isoDay(t0 + int(5, 40) * DAY), notes: '', handled_by: null, handled_at: null };
+  });
   const msgs = ['How do I track my order?', 'I want to sell my paintings on Pahun. How do I join?', 'Can you deliver to Singapore?', 'We are a design magazine and would like to feature three artisans.', 'Please delete my account and data.', 'My payment went through but the order shows pending.', 'Do you offer corporate gifting?'];
   const contacts = Array.from({ length: 16 }, (_, i) => {
     const n = name(); const m = pick(msgs);
@@ -169,7 +175,7 @@ export function makeDemo() {
     { id: 1, at: new Date(t0 - 9 * DAY + 10 * 3_600_000).toISOString(), by: 'navneet@pahun.in', what: 'admins', row_id: 'asha@pahun.in', action: 'insert', old: null, new: { email: 'asha@pahun.in', name: 'Asha' } },
   ];
   const settings = { platform_fee_pct: 12, booking_fee: 199, agent_commission_pct: 20 };
-  return { users, activity, partners, events, orders, commissions, bookings, requests, contacts, nps, errors, monthly, templates, sends, reminders, audit, settings };
+  return { users, activity, partners, events, orders, commissions, bookings, requests, classRequests, contacts, nps, errors, monthly, templates, sends, reminders, audit, settings };
 }
 
 /* ---------- the same numbers the database functions return, computed from the demo data ---------- */
