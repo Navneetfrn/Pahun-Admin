@@ -236,6 +236,25 @@ update patron_stats set follows = 3 where patron_id = '00000000-0000-0000-0000-0
 select public.patron_relevel('00000000-0000-0000-0000-00000000000a');
 select t.ok((select level from patron_stats where patron_id = '00000000-0000-0000-0000-00000000000a') = 3, 'meeting the gate gives the title');
 
+-- Share links: one code per patron and target; visitors count once a day; the sharer's own clicks don't.
+select t.ok(public.share_link_for('00000000-0000-0000-0000-00000000000a', 'artisan:bina', 'fp-owner') = public.share_link_for('00000000-0000-0000-0000-00000000000a', 'artisan:bina', 'fp-owner'), 'a patron keeps one link per artisan');
+select public.share_link_click((select code from share_links where target = 'artisan:bina'), 'fp-owner');
+select public.share_link_click((select code from share_links where target = 'artisan:bina'), 'fp-friend-1');
+select public.share_link_click((select code from share_links where target = 'artisan:bina'), 'fp-friend-1');
+select public.share_link_click((select code from share_links where target = 'artisan:bina'), 'fp-friend-2', '00000000-0000-0000-0000-00000000000a');
+select public.share_link_click((select code from share_links where target = 'artisan:bina'), 'fp-friend-3');
+select t.ok((select clicks from share_links where target = 'artisan:bina') = 2, 'self-clicks and repeat clicks are not counted');
+select t.ok((select clicks from patron_stats where patron_id = '00000000-0000-0000-0000-00000000000a') = 2
+  and (select count(*) from point_events where patron_id = '00000000-0000-0000-0000-00000000000a' and kind = 'click') = 2, 'each new visitor earns the sharer click points');
+select t.ok(public.share_link_click('NOSUCH00', 'fp-x') is null, 'an unknown code goes nowhere');
+set role authenticated;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000c","aal":"aal1"}';
+select t.ok((select count(*) from share_links) = 0, 'a patron cannot see someone else''s links');
+select t.ok(t.try('select public.share_link_click(''AAAAAAAA'', ''x'')') = '42501', 'a patron cannot fake a click');
+select t.ok(t.try('insert into share_links (code, patron_id, target) values (''AAAAAAAA'', auth.uid(), ''artisan:bina'')') = '42501', 'a patron cannot make links directly');
+select t.ok(t.try('select * from link_clicks') = '42501' or (select count(*) from link_clicks) = 0, 'a patron cannot read clicks');
+reset role;
+
 /* ---------- limits ---------- */
 select t.ok(public.take_daily_slot('919000000001', 'sms-test', 2) and public.take_daily_slot('919000000001', 'sms-test', 2)
   and not public.take_daily_slot('919000000001', 'sms-test', 2), 'daily limit stops the third code');

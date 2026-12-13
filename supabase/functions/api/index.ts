@@ -26,10 +26,13 @@
  *   POST   /meets                    { city, title, venue?, startsAt, passInr?, seats?, about?, artisanId? }  a patron organises one
  *   POST   /meets/:id/rsvp           DELETE /meets/:id/rsvp
  *   POST   /invites                  { artisanId, city, coversTravel?, coversStay?, note?, meetId? }  invite a named artisan
+ *   POST   /share-links              { target }  the patron's own short link pahun.in/s/<code> for an artisan, piece or post
+ *   POST   /go                       { code }  public: a visit to a share link (counted for the sharer), -> { target }
  *   DELETE /me                       delete the account (needs a sign-in in the last 10 minutes)
  */
 import { caller, service, type Caller } from '../_shared/auth.ts';
-import { fail, json, preflight, serve, serverError, text } from '../_shared/http.ts';
+import { hmacHex } from '../_shared/crypto.ts';
+import { clientIp, fail, json, preflight, serve, serverError, text } from '../_shared/http.ts';
 import { LIMITS, takeDailySlot } from '../_shared/limits.ts';
 import { confirmCheckout } from '../_shared/orders.ts';
 import { pushToUser } from '../_shared/push.ts';
@@ -436,6 +439,40 @@ async function inviteArtisan({ me, body }: Ctx) {
   return json({ id: data.id, status: 'new' }, 201);
 }
 
+/* ---------- share links (patron titles) ---------- */
+const TARGET = /^(artisan|work|post|craft|class|mela):[A-Za-z0-9_-]{1,64}$/;
+const BOT = /bot|crawl|spider|preview|facebookexternalhit|whatsapp|slack|telegram|discord|embedly|headless|curl|wget|python|okhttp/i;
+
+/** A visitor's fingerprint: network address + browser, keyed with a server secret. The address itself is never stored. */
+async function visitorHash(req: Request) {
+  const ua = (req.headers.get('user-agent') ?? '').slice(0, 300);
+  return (await hmacHex(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? 'pahun', `${clientIp(req)}|${ua}`)).slice(0, 40);
+}
+
+async function shareLink({ req, me, body }: Ctx) {
+  const target = text(body.target, 80);
+  if (!TARGET.test(target)) return fail('Nothing to share');
+  if (!(await takeDailySlot(db, me.id, 'share-link', LIMITS.shareLinksPerPatron))) return fail('You have shared a lot today. Try again tomorrow.', 429);
+  const { data, error } = await db.rpc('share_link_for', { p_patron: me.id, p_target: target, p_fp: await visitorHash(req) });
+  if (error) throw error;
+  return json({ code: data, url: `https://pahun.in/s/${data}` });
+}
+
+/** A visit to pahun.in/s/<code>. Link-preview robots and bad codes are sent on without counting. */
+async function go(req: Request) {
+  const raw = await req.text();
+  let code = '';
+  try { code = text(JSON.parse(raw || '{}').code, 8); } catch { /* not JSON */ }
+  if (!/^[A-Za-z0-9]{8}$/.test(code)) return json({ target: null });
+  const ua = req.headers.get('user-agent') ?? '';
+  const visitor = BOT.test(ua) || !ua ? null : await visitorHash(req);
+  if (visitor && !(await takeDailySlot(db, visitor, 'link-visit', LIMITS.linkVisitsPerVisitor))) return json({ target: null });
+  const viewer = await caller(req);
+  const { data, error } = await db.rpc('share_link_click', { p_code: code, p_visitor: visitor, p_viewer: viewer?.id ?? null });
+  if (error) return serverError('go', error);
+  return json({ target: data ?? null });
+}
+
 /* ---------- delete account ---------- */
 async function deleteMe({ me }: Ctx) {
   // Asks to sign in again: the last sign-in must be in the last 10 minutes.
@@ -481,6 +518,7 @@ Deno.serve(serve(async (req) => {
   try {
     if (route === 'GET /health') return json({ ok: true });
     if (route === 'GET /artisans') return await listArtisans(url.searchParams);
+    if (route === 'POST /go') return await go(req);
 
     const me = await caller(req);
     if (!me) return fail('Please sign in', 401);
@@ -516,6 +554,7 @@ Deno.serve(serve(async (req) => {
       case 'POST /meets': return await newMeet(ctx);
       case 'POST /meets/:id/rsvp': case 'DELETE /meets/:id/rsvp': return await rsvp(ctx);
       case 'POST /invites': return await inviteArtisan(ctx);
+      case 'POST /share-links': return await shareLink(ctx);
       case 'DELETE /me': return await deleteMe(ctx);
       default: return fail('Not found', 404);
     }
