@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/kashmirnamda.jpg",
+   "credit": "Ishtiaq Ali Khan",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Neeulm_Valley_AJK_(Arang_Kel).jpg"
+  }
+ ]
 }

@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/bodogamsa.jpg",
+   "credit": "BojanM79",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Dva_gamsa_nad_zaselkom_Rob,_Dolenja_Trebu%C5%A1a.jpg"
+  }
+ ]
 }

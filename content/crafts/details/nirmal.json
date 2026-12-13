@@ -31,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Nirmal_toys_and_crafts"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/nirmal.jpg",
+   "credit": "Rajkumar6182",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Nirmal_Handicrafts_Shop.jpg"
+  }
+ ]
 }

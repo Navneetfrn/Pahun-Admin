@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/bodoserja.jpg",
+   "credit": "Gitartha.bordoloi",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Statue_of_a_man_playing_Serja,_traditional_Bodo_musical_instrument,_at_Bodofa_cultural_complex,_Kokrajhar,_Assam.jpg"
+  }
+ ]
 }

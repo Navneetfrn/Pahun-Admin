@@ -31,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Etikoppaka_Toys"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/etikoppaka.jpg",
+   "credit": "Ashokpatnaik3",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Etikoppaka_Lakka_Bommalu.jpg"
+  }
+ ]
 }

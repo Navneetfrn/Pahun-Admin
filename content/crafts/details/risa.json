@@ -26,5 +26,13 @@
    "https://en.wikipedia.org/wiki/Risa_(cloth)"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/risa.jpg",
+   "credit": "পাপৰি বৰা",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:This_is_a_handwoven_Risa_cloth,_a_traditional_indigenous_textile_from_Tripura,_India,_used_as_a_female_upper_garment,_headgear,_or_stole.jpg"
+  }
+ ]
 }

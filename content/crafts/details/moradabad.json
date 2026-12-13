@@ -31,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Moradabad#Brass_industry"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/moradabad.jpg",
+   "credit": "ArmouredCyborg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:New_Moradabad_Skyline_NH_24.jpg"
+  }
+ ]
 }
