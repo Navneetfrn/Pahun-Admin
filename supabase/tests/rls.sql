@@ -205,6 +205,37 @@ delete from push_jobs where meet_id = '00000000-0000-0000-0000-0000000000f1';
 delete from push_tokens where token = 'ExponentPushToken[test-c]';
 delete from city_meets where id = '00000000-0000-0000-0000-0000000000f1';
 
+/* ---------- patron titles and Heritage points ---------- */
+reset role;
+select t.ok((select points from patron_stats where patron_id = '00000000-0000-0000-0000-00000000000c') = 10, 'following an artisan earns points');
+select t.ok(not exists (select 1 from patron_stats where patron_id = '00000000-0000-0000-0000-00000000000b'), 'artisans don''t earn patron points');
+set role authenticated;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000a","aal":"aal1"}';
+select t.ok((public.my_title() ->> 'title') = 'Curious Explorer' and (public.my_title() -> 'nudge' ->> 'text') <> '', 'a patron sees their title and a nudge');
+select t.ok(public.my_title()::text not like '%points%', 'the title answer carries no points');
+select t.ok(t.try('select public.award_points(auth.uid(), ''money'', ''x'', 100000)') = '42501', 'a patron cannot award themselves points');
+select t.ok(t.try('insert into point_events (patron_id, kind, ref, points) values (auth.uid(), ''share'', ''x'', 99999)') = '42501', 'a patron cannot write the ledger');
+select t.ok(t.try('update patron_stats set points = 99999') = '42501', 'a patron cannot change their total');
+select t.ok((select count(*) from point_events) = 0 and (select count(*) from patron_stats) = 0, 'a patron cannot read the ledger');
+select public.record_share('artisan:a' || g) from generate_series(1, 12) g;
+select public.record_share('artisan:a1');
+select public.record_share('bad target');
+select public.record_watch('yt:abc123');
+select public.record_watch('yt:abc123');
+delete from follows where artisan_id = '00000000-0000-0000-0000-00000000000b';
+insert into follows (patron_id, artisan_id) values (auth.uid(), '00000000-0000-0000-0000-00000000000b');
+reset role;
+select t.ok((select count(*) from point_events where patron_id = '00000000-0000-0000-0000-00000000000a' and kind = 'share') = 10, 'shares stop at 10 a day, one per item');
+select t.ok((select count(*) from point_events where patron_id = '00000000-0000-0000-0000-00000000000a' and kind = 'watch') = 1, 'a video counts once');
+select t.ok((select points from patron_stats where patron_id = '00000000-0000-0000-0000-00000000000a') = 53
+  and (select follows from patron_stats where patron_id = '00000000-0000-0000-0000-00000000000a') = 1, 'unfollow and follow again earns nothing more');
+select public.award_points('00000000-0000-0000-0000-00000000000a', 'invite_signup', 'test-artisan-1');
+select public.award_points('00000000-0000-0000-0000-00000000000a', 'invite_signup', 'test-artisan-1');
+select t.ok((select level from patron_stats where patron_id = '00000000-0000-0000-0000-00000000000a') = 2, 'points alone can''t pass a gated title (3 follows for Apprentice Collector)');
+update patron_stats set follows = 3 where patron_id = '00000000-0000-0000-0000-00000000000a';
+select public.patron_relevel('00000000-0000-0000-0000-00000000000a');
+select t.ok((select level from patron_stats where patron_id = '00000000-0000-0000-0000-00000000000a') = 3, 'meeting the gate gives the title');
+
 /* ---------- limits ---------- */
 select t.ok(public.take_daily_slot('919000000001', 'sms-test', 2) and public.take_daily_slot('919000000001', 'sms-test', 2)
   and not public.take_daily_slot('919000000001', 'sms-test', 2), 'daily limit stops the third code');
