@@ -13,7 +13,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered craft from Andaman & Nicobar.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/nicobaricanoehodicraftofandamannicobar.jpg"
   },
   {
    "id": "nicobarihutofandamannicobar",
@@ -736,7 +737,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered textile from Assam.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/erisilkindisilk.jpg"
   },
   {
    "id": "gamosaofassam",
@@ -1733,7 +1735,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered embroidery from Jammu & Kashmir.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/kashmirsozanicraft.jpg"
   },
   {
    "id": "kashmirtweed",
@@ -2130,7 +2133,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered metal from Karnataka.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/karnatakabronzeware.jpg"
   },
   {
    "id": "kasutiembroidery",
@@ -3258,7 +3262,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered textile from Meghalaya.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/meghalayaryndiatextile.jpg"
   },
   {
    "id": "meghalayacane",
@@ -3683,7 +3688,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered embroidery from Rajasthan.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/bikanerkashidakaricraft.jpg"
   },
   {
    "id": "bikanerustakalacraft",
@@ -3727,7 +3733,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered textile from Rajasthan.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/jodhpurbandhejcraft.jpg"
   },
   {
    "id": "kathputlisofrajasthan",
@@ -3741,7 +3748,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered wood & toys from Rajasthan.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/kathputlisofrajasthan.jpg"
   },
   {
    "id": "kotadoria",
@@ -3770,7 +3778,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered leather from Rajasthan.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/mojaricraftofjodhpur.jpg"
   },
   {
    "id": "molela",
@@ -4014,7 +4023,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered textile from Tamil Nadu.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/chettinadkottan.jpg"
   },
   {
    "id": "jaderinamakatti",
@@ -4713,7 +4723,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered textile from Uttar Pradesh.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/banarasbrocadesandsarees.jpg"
   },
   {
    "id": "banarasgulabimeenakaricraft",
@@ -4826,7 +4837,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered embroidery from Uttar Pradesh.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/banaraszardozi.jpg"
   },
   {
    "id": "banarasi",
@@ -5758,7 +5770,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered craft from West Bengal.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/chowmukoshsilpisangh.jpg"
   },
   {
    "id": "claydollofkrishnanagar",

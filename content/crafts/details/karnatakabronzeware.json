@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/karnatakabronzeware.jpg",
+   "credit": "Hiart",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Bronze_Garuda_from_Mysore,_Karnataka,_India,_17th_century,_Honolulu_Academy_of_Arts.JPG"
+  }
+ ]
 }

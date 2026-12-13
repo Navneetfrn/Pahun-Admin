@@ -14,5 +14,13 @@
    "https://search.ipindia.gov.in/GIRPublicSearch/"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/kathputlisofrajasthan.jpg",
+   "credit": "Smithsonian Institution",
+   "licence": "No restrictions",
+   "licenceUrl": "https://www.flickr.com/commons/usage/",
+   "source": "https://commons.wikimedia.org/wiki/File:Description-_The_Kathputli_Puppet_Theatre_from_India_performs_at_the_Kashgar_Teahouse_during_the_2002_Smithsonian_Folklife_Festival_on_The_Silk_Road._(2548102789).jpg"
+  }
+ ]
 }
