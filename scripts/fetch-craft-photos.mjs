@@ -5,6 +5,8 @@
  *
  * - Uses the craft's Wikipedia article (details.wiki, else a Wikipedia search on the craft name that
  *   must share a real word with it) and that article's lead image, free licences only (pilicense=free).
+ * - No usable lead photo: searches Wikimedia Commons for the craft's name. The file name must share a
+ *   real word with the craft; public domain and CC0 (no credit needed) win over CC BY / CC BY-SA.
  * - Keeps only Public domain, CC0, CC BY and CC BY-SA, JPEG photos only (no logos or maps).
  * - Saves an 800 px copy to content/crafts/img/<id>.jpg, credit/licence/source into details/<id>.json
  *   photos[], and photo into index.json. Writes photo-report.json so each match can be checked by eye.
@@ -47,6 +49,23 @@ async function findArticle(c, d) {
   return null;
 }
 
+/** Commons search for a photo of the craft: [file name, imageinfo, licence] or null. */
+async function commonsPick(c) {
+  const name = c.name.replace(new RegExp(`\\bof (the )?${c.state.replace(/[&]/g, '\\$&')}\\b`, 'i'), '').replace(/[-–(].*$/, '').trim();
+  const want = words(name);
+  const u = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({ format: 'json', action: 'query', generator: 'search', gsrnamespace: '6',
+    gsrlimit: '20', gsrsearch: `${name} filetype:bitmap`, prop: 'imageinfo', iiprop: 'url|extmetadata|mime', iiurlwidth: '800' });
+  const j = await (await get(u)).json();
+  await sleep(1500);
+  const files = Object.values(j.query?.pages ?? {}).sort((a, b) => a.index - b.index)
+    .map((pg) => ({ file: pg.title.replace(/^File:/, ''), ii: pg.imageinfo?.[0] }))
+    .filter((f) => f.ii?.mime === 'image/jpeg' && [...words(f.file)].some((w) => want.has(w)))
+    .map((f) => ({ ...f, licence: strip(f.ii.extmetadata?.LicenseShortName?.value) }))
+    .filter((f) => OK.test(f.licence));
+  const pick = files.find((f) => /^(public domain|pd|cc0)/i.test(f.licence)) ?? files[0];
+  return pick ? [pick.file, pick.ii, pick.licence] : null;
+}
+
 const indexPath = path.join(root, 'index.json');
 const index = JSON.parse(await fs.readFile(indexPath, 'utf8'));
 const report = [];
@@ -61,24 +80,33 @@ for (const c of index.crafts) {
   if (d.photos?.length) continue;
   try {
     const title = await findArticle(c, d);
-    if (!title) { report.push({ id: c.id, name: c.name, result: 'no article' }); continue; }
-    const q = await wiki({ action: 'query', redirects: '1', prop: 'pageimages', piprop: 'name', pilicense: 'free', titles: title });
-    const page = Object.values(q.query?.pages ?? {})[0];
-    const img = page?.pageimage;
-    if (!img || !/\.jpe?g$/i.test(img)) { report.push({ id: c.id, name: c.name, article: title, result: img ? `skipped ${img}` : 'no free lead photo' }); continue; }
-    const info = await wiki({ action: 'query', prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: '800', titles: `File:${img}` });
-    const ii = Object.values(info.query?.pages ?? {})[0]?.imageinfo?.[0];
-    const m = ii?.extmetadata ?? {};
-    const licence = strip(m.LicenseShortName?.value);
-    if (!ii || !OK.test(licence)) { report.push({ id: c.id, name: c.name, article: title, file: img, result: `licence "${licence}"` }); continue; }
+    let img = null, ii = null, licence = '', why = 'no article';
+    if (title) {
+      const q = await wiki({ action: 'query', redirects: '1', prop: 'pageimages', piprop: 'name', pilicense: 'free', titles: title });
+      const lead = Object.values(q.query?.pages ?? {})[0]?.pageimage;
+      why = lead ? `skipped ${lead}` : 'no free lead photo';
+      if (lead && /\.jpe?g$/i.test(lead)) {
+        const info = await wiki({ action: 'query', prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: '800', titles: `File:${lead}` });
+        const x = Object.values(info.query?.pages ?? {})[0]?.imageinfo?.[0];
+        const lic = strip(x?.extmetadata?.LicenseShortName?.value);
+        if (x && OK.test(lic)) [img, ii, licence] = [lead, x, lic];
+        else why = `licence "${lic}"`;
+      }
+    }
+    if (!img) {
+      const hit = await commonsPick(c);
+      if (hit) [img, ii, licence] = hit;
+    }
+    if (!img) { report.push({ id: c.id, name: c.name, article: title, result: why }); continue; }
+    const m = ii.extmetadata ?? {};
     let bytes;
     try { bytes = Buffer.from(await (await get(ii.thumburl)).arrayBuffer()); } catch { bytes = Buffer.from(await (await get(ii.url)).arrayBuffer()); }
     await fs.writeFile(path.join(root, 'img', `${c.id}.jpg`), bytes);
     d.photos = [{ src: `img/${c.id}.jpg`, credit: strip(m.Artist?.value).slice(0, 160) || 'Unknown author', licence, licenceUrl: m.LicenseUrl?.value ?? null, source: ii.descriptionurl }];
     await fs.writeFile(p, JSON.stringify(d, null, 1));
     c.photo = `img/${c.id}.jpg`;
-    report.push({ id: c.id, name: c.name, state: c.state, article: title, file: img, licence, result: 'ok' });
-    console.log(`+ ${c.id} <- ${title} (${licence})`);
+    report.push({ id: c.id, name: c.name, state: c.state, article: title, file: img, licence, source: ii.descriptionurl, result: 'ok' });
+    console.log(`+ ${c.id} <- ${img} (${licence})`);
   } catch (e) {
     report.push({ id: c.id, name: c.name, result: `error ${e.message.slice(0, 120)}` });
     console.log(`! ${c.id}: ${e.message}`);
