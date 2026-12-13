@@ -24,6 +24,8 @@ export const LIMITS = {
   classRequestsPerArtisan: 5,
   meetsPerPatron: 3,
   invitesPerPatron: 5,
+  shareLinksPerPatron: 200,                     // new or reused share links asked for
+  linkVisitsPerVisitor: 300,                    // share-link visits one browser can make a day
   checkoutsPerPatron: 30,
   notifyFollowersHours: 12,
   campaignSendsPerDay: 3,
