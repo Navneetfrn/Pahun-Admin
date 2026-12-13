@@ -116,6 +116,9 @@ jobs:
             supabase functions deploy "$f" --remote="$REF" --no-verify-jwt --use-api --yes
           done
 
+      - name: Publish the craft catalogue (new crafts and checked photos from the repo)
+        run: node scripts/sync-catalogue.mjs
+
       - name: Store the optional keys that are set
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
