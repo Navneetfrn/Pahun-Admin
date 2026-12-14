@@ -2,6 +2,9 @@
  * Public intake for the ops admin (Supabase Edge Function `collect`).
  *
  * POST { kind: 'contact', name, email?, phone?, topic?, message }   website contact form
+ * POST { kind: 'contact', topic: 'App feedback', name?, message, role?, platform?, version? }
+ *      in-app feedback from a signed-in person: no robot check (the sign-in is the check),
+ *      1 a minute and 5 a day per person, and the reply address comes from their account.
  * POST { kind: 'nps', score: 0-10, comment?, userId?, userName? }    in-app survey
  * POST { kind: 'error', platform?, page?, version?, message, details? } app and website errors
  *
@@ -29,6 +32,25 @@ Deno.serve(serve(async (req) => {
     const b = JSON.parse(raw || 'null');
     if (!b || typeof b !== 'object') return fail('Send JSON');
     const ip = clientIp(req);
+
+    if (b.kind === 'contact' && b.topic === 'App feedback') {
+      const me = await caller(req);
+      if (!me) return fail('Please sign in to send feedback', 401);
+      const message = text(b.message, 2000);
+      if (message.length < 5) return fail('Write a little more');
+      // One a minute (a stuck button or a loop), then five a day.
+      const { count: recent } = await db.from('usage_slots').select('id', { count: 'exact', head: true })
+        .eq('kind', 'app-feedback').eq('who', me.id).gte('at', new Date(Date.now() - 60_000).toISOString());
+      if ((recent ?? 0) > 0) return fail('Please wait a minute before sending more', 429);
+      if (!(await takeDailySlot(db, me.id, 'app-feedback', LIMITS.feedbackPerUser))) return fail('Thanks, we have your messages and will reply soon.', 429);
+      const about = [text(b.role, 20), text(b.platform, 20), text(b.version, 30)].filter(Boolean).join(' · ');
+      const { error } = await db.from('contact_messages').insert({
+        name: text(b.name, 100) || null, email: me.email || null, phone: me.phone || null, topic: 'App feedback',
+        message: about ? `${message}\n\n(${about})` : message,
+      });
+      if (error) throw error;
+      return json({ ok: true });
+    }
 
     if (b.kind === 'contact') {
       const message = text(b.message, 4000);
