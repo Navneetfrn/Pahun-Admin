@@ -111,6 +111,24 @@ async function live({ supabaseUrl, supabaseAnonKey }) {
     invites: () => openAndRecent('artisan_invites', 'status', ['new', 'asked', 'accepted']),
     setInvite: (id, p) => patch('artisan_invites', id, { ...p, handled_by: session.user.email, handled_at: new Date().toISOString() }),
     contacts: () => openAndRecent('contact_messages', 'status', ['new']),
+    heldWords: async () => {
+      const rows = await sb.from('support_messages').select('id, artisan_id, patron_id, body, status, hold_reason, updated_at').eq('status', 'held').order('updated_at').limit(500).then(must);
+      const [as, ps] = await Promise.all([
+        rows.length ? sb.from('artisans').select('id, name').in('id', [...new Set(rows.map((r) => r.artisan_id))]).then(must) : [],
+        rows.length ? sb.from('app_users').select('id, name').in('id', [...new Set(rows.map((r) => r.patron_id))]).then(must) : [],
+      ]);
+      const an = new Map(as.map((a) => [a.id, a.name])); const pn = new Map(ps.map((p) => [p.id, p.name]));
+      return rows.map((r) => ({ ...r, artisan_name: an.get(r.artisan_id) || '', patron_name: pn.get(r.patron_id) || '' }));
+    },
+    setWords: (id, status) => patch('support_messages', id, { status, updated_at: new Date().toISOString() }),
+    referrals: async () => {
+      const rows = await sb.from('artisan_referrals').select('id, patron_id, name, craft, village, status, created_at, expires_at').order('created_at', { ascending: false }).limit(500).then(must);
+      const ps = rows.length ? await sb.from('app_users').select('id, name').in('id', [...new Set(rows.map((r) => r.patron_id))]).then(must) : [];
+      const pn = new Map(ps.map((p) => [p.id, p.name]));
+      return rows.map((r) => ({ ...r, patron_name: pn.get(r.patron_id) || '' }));
+    },
+    pointRules: () => sb.from('point_rules').select('kind, points, daily_cap, about').order('kind').then(must),
+    setPointRule: (kind, p) => patch('point_rules', kind, p, 'kind'),
     setContact: (id, p) => patch('contact_messages', id, { ...p, handled_by: session.user.email, handled_at: new Date().toISOString() }),
 
     async settings() { return Object.fromEntries(must(await sb.from('settings').select('*')).map((r) => [r.key, Number(r.value)])); },
@@ -253,6 +271,11 @@ function demo() {
     invites: () => later([...D.invites].sort((a, b) => b.created_at.localeCompare(a.created_at))),
     setInvite: (id, p) => update('artisan_invites', D.invites, id, { ...p, handled_by: me, handled_at: new Date().toISOString() }),
     contacts: () => later([...D.contacts].sort((a, b) => b.created_at.localeCompare(a.created_at))),
+    heldWords: () => later(D.heldWords.filter((r) => r.status === 'held')),
+    setWords: (id, status) => update('support_messages', D.heldWords, id, { status }),
+    referrals: () => later([...D.referrals].sort((a, b) => b.created_at.localeCompare(a.created_at))),
+    pointRules: () => later(D.pointRules),
+    setPointRule: (kind, p) => { const r = D.pointRules.find((x) => x.kind === kind); Object.assign(r, p); log('point_rules', kind, 'update', null, r); return later(r); },
     setContact: (id, p) => update('contact_messages', D.contacts, id, { ...p, handled_by: me, handled_at: new Date().toISOString() }),
 
     settings: () => later(D.settings),

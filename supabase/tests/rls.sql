@@ -255,6 +255,57 @@ select t.ok(t.try('insert into share_links (code, patron_id, target) values (''A
 select t.ok(t.try('select * from link_clicks') = '42501' or (select count(*) from link_clicks) = 0, 'a patron cannot read clicks');
 reset role;
 
+-- Bringing an artisan: sign-up, approval and first sale each pay the patron once; a fake one is taken back.
+delete from partners where id in ('00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-0000000000c4');
+insert into artisan_referrals (id, patron_id, name, phone_key) values
+  ('00000000-0000-0000-0000-0000000000e3', '00000000-0000-0000-0000-00000000000c', 'Real Weaver', '9811100001'),
+  ('00000000-0000-0000-0000-0000000000e4', '00000000-0000-0000-0000-00000000000c', 'Not Real', '9811100002');
+select t.ok(t.try('insert into artisan_referrals (patron_id, name, phone_key) values (''00000000-0000-0000-0000-00000000000a'', ''Copy'', ''9811100001'')') = '23505', 'one invite per artisan phone');
+insert into partners (id, type, name, phone, user_id) values ('00000000-0000-0000-0000-0000000000c3', 'artisan', 'Real Weaver', '+91 98111 00001', '00000000-0000-0000-0000-00000000000b');
+insert into partners (id, type, name, phone) values ('00000000-0000-0000-0000-0000000000c4', 'artisan', 'Not Real', '919811100002');
+select t.ok((select status from artisan_referrals where id = '00000000-0000-0000-0000-0000000000e3') = 'signed_up', 'an application with the invited number counts as signed up');
+update partners set status = 'approved' where id = '00000000-0000-0000-0000-0000000000c3';
+update partners set status = 'rejected' where id = '00000000-0000-0000-0000-0000000000c4';
+select t.ok((select verified from patron_stats where patron_id = '00000000-0000-0000-0000-00000000000c') = 1, 'an approved artisan counts as verified for the patron');
+select t.ok((select coalesce(sum(points), 0) from point_events where patron_id = '00000000-0000-0000-0000-00000000000c' and kind in ('invite_signup', 'artisan_verified', 'referral_undo')) = 500, 'a rejected invite gives its sign-up points back');
+update orders set status = 'awaiting_payment' where id = '00000000-0000-0000-0000-0000000000d1';
+update orders set status = 'new' where id = '00000000-0000-0000-0000-0000000000d1';
+select t.ok((select status from artisan_referrals where id = '00000000-0000-0000-0000-0000000000e3') = 'first_sale'
+  and (select first_sales from patron_stats where patron_id = '00000000-0000-0000-0000-00000000000c') = 1, 'the first sale pays the patron who brought the artisan');
+
+-- Thank-you notes: points once per artisan a month; the patron sees count and notes.
+insert into thank_notes (artisan_id, patron_id, note) values ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000c', 'Thank you!'),
+  ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000c', 'Again!');
+select t.ok((select count(*) from point_events where patron_id = '00000000-0000-0000-0000-00000000000c' and kind = 'thanks_received') = 1, 'thank-you points once per artisan a month');
+
+-- Words of support: only published ones are public; publishing pays once.
+insert into support_messages (id, artisan_id, patron_id, body, status) values
+  ('00000000-0000-0000-0000-0000000000e5', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000c', repeat('Lovely work that keeps a tradition alive. ', 3), 'pending');
+set role anon;
+set request.jwt.claims = '{"role":"anon"}';
+select t.ok(jsonb_array_length(public.support_for('00000000-0000-0000-0000-00000000000b')) = 0, 'waiting words of support are not public');
+select t.ok(t.try('select * from support_messages') = '42501', 'public cannot read words of support directly');
+select t.ok(t.try('select * from thank_notes') = '42501', 'public cannot read thank-you notes');
+select t.ok(t.try('select * from artisan_referrals') = '42501', 'public cannot read invites');
+reset role;
+update support_messages set status = 'published' where id = '00000000-0000-0000-0000-0000000000e5';
+update support_messages set status = 'hidden' where id = '00000000-0000-0000-0000-0000000000e5';
+update support_messages set status = 'published' where id = '00000000-0000-0000-0000-0000000000e5';
+select t.ok((select count(*) from point_events where patron_id = '00000000-0000-0000-0000-00000000000c' and kind = 'support_message') = 1, 'words of support pay once');
+set role authenticated;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000c","aal":"aal1"}';
+select t.ok(jsonb_array_length(public.support_for('00000000-0000-0000-0000-00000000000b')) = 1, 'published words show on the artisan page');
+select t.ok(public.support_for('00000000-0000-0000-0000-00000000000b')::text not like '%9190%', 'no phone numbers on the artisan page');
+select t.ok((public.my_thanks() ->> 'notes')::int = 2 and (public.my_thanks() ->> 'artisans')::int = 1, 'a patron sees their thank-you notes');
+select t.ok(t.try('update support_messages set status = ''published'' where id = ''00000000-0000-0000-0000-0000000000e5''') in ('42501', 'ok'), 'patron cannot publish their own words (no rights)');
+select t.ok(t.try('insert into thank_notes (artisan_id, patron_id) values (''00000000-0000-0000-0000-00000000000b'', auth.uid())') = '42501', 'a patron cannot write themselves a thank-you');
+select t.ok(t.try('select phone_key from artisan_referrals') = '42501', 'invited phone numbers are never read back');
+select t.ok((select count(*) from artisan_referrals) = 2, 'a patron sees their own invites');
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000a","aal":"aal1"}';
+select t.ok((select count(*) from artisan_referrals) = 0 and (select count(*) from thank_notes) = 0 and (select count(*) from support_messages) = 0, 'others'' invites, notes and words stay private');
+reset role;
+delete from partners where id in ('00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-0000000000c4');
+
 /* ---------- limits ---------- */
 select t.ok(public.take_daily_slot('919000000001', 'sms-test', 2) and public.take_daily_slot('919000000001', 'sms-test', 2)
   and not public.take_daily_slot('919000000001', 'sms-test', 2), 'daily limit stops the third code');

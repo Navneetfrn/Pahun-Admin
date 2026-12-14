@@ -25,6 +25,9 @@ export const LIMITS = {
   classRequestsPerArtisan: 5,
   meetsPerPatron: 3,
   invitesPerPatron: 5,
+  referralsPerMonth: 5,                         // artisans a patron can invite in 30 days
+  thanksPerArtisan: 50,                         // thank-you notes an artisan can send a day
+  supportWritesPerDay: 3,                       // words of support a patron can write or edit a day
   shareLinksPerPatron: 200,                     // new or reused share links asked for
   linkVisitsPerVisitor: 300,                    // share-link visits one browser can make a day
   checkoutsPerPatron: 30,

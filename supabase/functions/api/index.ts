@@ -28,6 +28,12 @@
  *   POST   /invites                  { artisanId, city, coversTravel?, coversStay?, note?, meetId? }  invite a named artisan
  *   POST   /share-links              { target }  the patron's own short link pahun.in/s/<code> for an artisan, piece or post
  *   POST   /go                       { code }  public: a visit to a share link (counted for the sharer), -> { target }
+ *   POST   /referrals                { name, craft?, village?, phone }  bring an artisan who isn't on Pahun yet (5 a month)
+ *   GET    /me/referrals             the patron's invites and where each one is
+ *   POST   /artisan/thanks           { patronId, note? }  an artisan thanks a follower or buyer (once a day per patron)
+ *   POST   /artisans/:id/support    { body }  a patron's words of support (50 to 100 words, one per artisan)
+ *   GET    /artisan/support          words of support about me, waiting and shown
+ *   POST   /artisan/support/:id      { action: 'show' | 'hide' }  the artisan decides what shows on their page
  *   DELETE /me                       delete the account (needs a sign-in in the last 10 minutes)
  */
 import { caller, service, type Caller } from '../_shared/auth.ts';
@@ -473,6 +479,119 @@ async function go(req: Request) {
   return json({ target: data ?? null });
 }
 
+/* ---------- bring an artisan, thank-you notes, words of support (patron titles step 3) ---------- */
+const phoneKey = (p: unknown) => String(p ?? '').replace(/\D/g, '').slice(-10);
+
+async function newReferral({ me, body }: Ctx) {
+  const name = text(body.name, 80);
+  const key = phoneKey(body.phone);
+  if (!name) return fail('Add the artisan’s name');
+  if (!/^[6-9]\d{9}$/.test(key)) return fail('Add their 10-digit mobile number');
+  if (key === phoneKey(me.phone)) return fail('That’s your own number');
+  const p = await myName(me);
+  if (p?.role !== 'patron') return fail('Only patrons can bring artisans', 403);
+  const monthAgo = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const { count } = await db.from('artisan_referrals').select('id', { count: 'exact', head: true }).eq('patron_id', me.id).gte('created_at', monthAgo);
+  if ((count ?? 0) >= LIMITS.referralsPerMonth) return fail('You can bring up to 5 artisans a month. Thank you for helping so many!', 429);
+  // Already on Pahun (an artisan application or an account with that number)?
+  const { data: known } = await db.from('partners').select('id').eq('type', 'artisan').like('phone', `%${key}`).limit(1);
+  if (known?.length) return fail('This artisan has already applied to Pahun', 409);
+  const { data, error } = await db.from('artisan_referrals').insert({
+    patron_id: me.id, name, craft: text(body.craft, 80), village: text(body.village, 80), phone_key: key,
+  }).select('id').single();
+  if (error) return error.code === '23505' ? fail('Someone has already invited this artisan', 409) : serverError('referral', error);
+  return json({ id: data.id, status: 'invited', joinUrl: 'https://pahun.in/join.html?as=artisan' }, 201);
+}
+
+async function myReferrals({ me }: Ctx) {
+  const { data, error } = await db.from('artisan_referrals').select('id, name, craft, village, status, created_at')
+    .eq('patron_id', me.id).order('created_at', { ascending: false }).limit(PAGE);
+  if (error) throw error;
+  return json({ referrals: data });
+}
+
+async function sendThanks({ me, body }: Ctx) {
+  const a = await myArtisan(me);
+  if (!a?.visible) return fail('Only approved artisans can send thank-you notes', 403);
+  const patron = String(body.patronId ?? '');
+  if (!UUID.test(patron)) return fail('Pick a patron');
+  const [{ data: f }, { data: o }] = await Promise.all([
+    db.from('follows').select('patron_id').eq('patron_id', patron).eq('artisan_id', a.id).maybeSingle(),
+    db.from('orders').select('id').eq('patron_uid', patron).eq('artisan_uid', a.id).limit(1),
+  ]);
+  if (!f && !o?.length) return fail('You can thank people who follow you or bought from you', 403);
+  if (!(await takeDailySlot(db, `${a.id}:${patron}`, 'thank-note', 1))) return fail('You have thanked them today already', 429);
+  if (!(await takeDailySlot(db, a.id, 'thank-notes', LIMITS.thanksPerArtisan))) return fail('That’s a lot of thank-you notes today. Try again tomorrow.', 429);
+  const note = text(body.note, 120);
+  const { error } = await db.from('thank_notes').insert({ artisan_id: a.id, patron_id: patron, note });
+  if (error) throw error;
+  await pushToUser(db, patron, `${a.name} thanked you`, note || 'Thank you for supporting my craft!', { url: '/following' }).catch(() => {});
+  return json({ ok: true }, 201);
+}
+
+const HOLD: [RegExp, string][] = [
+  [/https?:\/\/|www\.|\.(com|in|net|org)\b/i, 'link'],
+  [/\+?\d[\d\s-]{8,}\d/, 'phone number'],
+  [/[\w.+-]+@[\w-]+\.[\w.]+/, 'email'],
+  [/(₹|rs\.?\s*\d|inr\s*\d|\bprice\b|\bdiscount\b)/i, 'price'],
+  [/\b(fuck|shit|bitch|bastard|idiot|stupid|chutiya|madarchod|bhenchod|harami|kutta|saala)\b/i, 'language'],
+];
+
+async function writeSupport({ me, parts, body }: Ctx) {
+  // The app knows an artisan by id or by page name (slug).
+  const key = text(parts[1], 60);
+  const { data: a } = await db.from('artisans').select('id, name, visible').eq(UUID.test(key) ? 'id' : 'slug', key).maybeSingle();
+  if (!a?.visible) return fail('This artisan isn’t on Pahun yet', 404);
+  const id = a.id;
+  const words = text(body.body, 800).replace(/\s+/g, ' ');
+  const n = words.split(' ').filter(Boolean).length;
+  if (n < 45) return fail('Write at least 50 words about what their work means to you');
+  if (n > 110) return fail('Please keep it to about 100 words');
+  // Only people who know the work: following for a week, or bought from them.
+  const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const [{ data: f }, { data: o }] = await Promise.all([
+    db.from('follows').select('created_at').eq('patron_id', me.id).eq('artisan_id', id).lte('created_at', weekAgo).maybeSingle(),
+    db.from('orders').select('id').eq('patron_uid', me.id).eq('artisan_uid', id).neq('status', 'awaiting_payment').limit(1),
+  ]);
+  if (!f && !o?.length) return fail('You can write once you have followed them for a week or bought from them', 403);
+  if (!(await takeDailySlot(db, me.id, 'support-write', LIMITS.supportWritesPerDay))) return fail('You have written a lot today. Try again tomorrow.', 429);
+  const hold = HOLD.find(([re]) => re.test(words));
+  const status = hold ? 'held' : 'pending';
+  const { error } = await db.from('support_messages').upsert(
+    { artisan_id: id, patron_id: me.id, body: words, status, hold_reason: hold ? hold[1] : null, updated_at: new Date().toISOString() },
+    { onConflict: 'artisan_id,patron_id' });
+  if (error) throw error;
+  if (!hold) {
+    const p = await myName(me);
+    await pushToUser(db, id, `${p?.name || 'A patron'} wrote about your work`, words.slice(0, 120), { url: '/me/support' }).catch(() => {});
+  }
+  return json({ status }, 201);
+}
+
+async function supportAboutMe({ me }: Ctx) {
+  const a = await myArtisan(me);
+  if (!a) return fail('Only artisans', 403);
+  const { data, error } = await db.from('support_messages').select('id, body, status, updated_at, patron_id')
+    .eq('artisan_id', a.id).in('status', ['pending', 'published', 'hidden']).order('updated_at', { ascending: false }).limit(PAGE);
+  if (error) throw error;
+  const ids = [...new Set((data ?? []).map((m) => m.patron_id))];
+  const { data: ps } = ids.length ? await db.from('profiles').select('id, name, city').in('id', ids) : { data: [] };
+  const who = new Map((ps ?? []).map((p) => [p.id, p]));
+  return json({ messages: (data ?? []).map(({ patron_id, ...m }) => ({ ...m, name: who.get(patron_id)?.name ?? '', city: who.get(patron_id)?.city ?? '' })) });
+}
+
+async function decideSupport({ me, parts, body }: Ctx) {
+  const id = parts[2];
+  if (!UUID.test(id)) return fail('Not found', 404);
+  const status = body.action === 'show' ? 'published' : body.action === 'hide' ? 'hidden' : null;
+  if (!status) return fail('Choose show or hide');
+  const { data, error } = await db.from('support_messages').update({ status, updated_at: new Date().toISOString() })
+    .eq('id', id).eq('artisan_id', me.id).in('status', ['pending', 'published', 'hidden']).select('id').maybeSingle();
+  if (error) throw error;
+  if (!data) return fail('Not found', 404);
+  return json({ ok: true, status });
+}
+
 /* ---------- delete account ---------- */
 async function deleteMe({ me }: Ctx) {
   // Asks to sign in again: the last sign-in must be in the last 10 minutes.
@@ -506,6 +625,7 @@ function routeOf(p: string[]) {
   if ((q[0] === 'connections' || q[0] === 'asks') && q.length === 2) q[1] = ':id';
   if (q[0] === 'meets' && q.length === 3) q[1] = ':id';
   if (q[0] === 'artisan' && q[1] === 'orders' && q.length === 4) q[2] = ':id';
+  if (q[0] === 'artisan' && q[1] === 'support' && q.length === 3) q[2] = ':id';
   return '/' + q.join('/');
 }
 
@@ -555,6 +675,12 @@ Deno.serve(serve(async (req) => {
       case 'POST /meets/:id/rsvp': case 'DELETE /meets/:id/rsvp': return await rsvp(ctx);
       case 'POST /invites': return await inviteArtisan(ctx);
       case 'POST /share-links': return await shareLink(ctx);
+      case 'POST /referrals': return await newReferral(ctx);
+      case 'GET /me/referrals': return await myReferrals(ctx);
+      case 'POST /artisan/thanks': return await sendThanks(ctx);
+      case 'POST /artisans/:id/support': return await writeSupport(ctx);
+      case 'GET /artisan/support': return await supportAboutMe(ctx);
+      case 'POST /artisan/support/:id': return await decideSupport(ctx);
       case 'DELETE /me': return await deleteMe(ctx);
       default: return fail('Not found', 404);
     }

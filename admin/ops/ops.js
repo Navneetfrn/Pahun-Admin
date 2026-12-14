@@ -29,7 +29,7 @@ const privacy = () => h('div', { class: 'privacy small' }, 'Personal details her
 const NAV = [
   ['Overview', [['dashboard', 'Dashboard', 'home'], ['metrics', 'Metrics & numbers', 'chart']]],
   ['People', [['users', 'Users', 'users'], ['partners', 'Partners & approvals', 'partners'], ['agents', 'Agents', 'agents']]],
-  ['Business', [['orders', 'Orders', 'orders'], ['bookings', 'Bookings', 'bookings'], ['classes', 'Class requests', 'bookings'], ['melas', 'Melas', 'bookings'], ['meets', 'City meets & invites', 'users'], ['requests', 'Custom requests', 'requests'], ['inbox', 'Inbox', 'inbox']]],
+  ['Business', [['orders', 'Orders', 'orders'], ['bookings', 'Bookings', 'bookings'], ['classes', 'Class requests', 'bookings'], ['melas', 'Melas', 'bookings'], ['meets', 'City meets & invites', 'users'], ['titles', 'Patron titles', 'users'], ['requests', 'Custom requests', 'requests'], ['inbox', 'Inbox', 'inbox']]],
   ['Run', [['push', 'Push campaigns', 'push'], ['logs', 'Logs', 'logs'], ['reminders', 'Reminders', 'bell'], ['settings', 'Settings', 'settings']]],
 ];
 function shell(active, content) {
@@ -669,6 +669,46 @@ function meetsView() {
   }));
 }
 
+/* ---------- patron titles: held words of support, artisans patrons brought in, point values ---------- */
+const REFERRAL_STATUS = { invited: 'Invited', signed_up: 'Applied', verified: 'Approved', first_sale: 'First sale', expired: 'Expired', rejected: 'Not real' };
+let titlesTab = 'words';
+function titlesView() {
+  return shell('titles', lazy(() => Promise.all([S.api.heldWords(), S.api.referrals(), S.api.pointRules()]), ([words, refs, rules]) => {
+    const decide = (r, status, label) => act(async () => { await S.api.setWords(r.id, status); toast(label); route(); });
+    const wordCols = [
+      { key: 'updated_at', label: 'Written', cell: (r) => dateTime(r.updated_at) },
+      { key: 'body', label: 'Words of support', cell: (r) => h('div', {}, h('div', {}, r.body), h('div', { class: 'meta' }, `${r.patron_name || 'A patron'} about ${r.artisan_name || 'an artisan'} · held for: ${r.hold_reason || 'check'}`)) },
+      { key: 'act', label: '', sort: false, cell: (r) => h('div', { class: 'row' },
+        h('button', { class: 'btn sm', onclick: decide(r, 'pending', 'Sent to the artisan to approve') }, 'Allow'),
+        h('button', { class: 'btn ghost sm', onclick: decide(r, 'removed', 'Removed') }, 'Remove')) },
+    ];
+    const refCols = [
+      { key: 'created_at', label: 'Invited', get: (r) => r.created_at?.slice(0, 10), cell: (r) => dateFmt(r.created_at) },
+      { key: 'name', label: 'Artisan', cell: (r) => h('div', {}, h('div', { class: 'name' }, r.name), h('div', { class: 'meta' }, [r.craft, r.village].filter(Boolean).join(' · '))) },
+      { key: 'patron_name', label: 'Brought by' },
+      { key: 'status', label: 'Step', get: (r) => REFERRAL_STATUS[r.status], cell: (r) => statusPill(r.status, REFERRAL_STATUS) },
+    ];
+    const ruleCols = [
+      { key: 'kind', label: 'Action', cell: (r) => h('div', {}, h('div', { class: 'name' }, r.kind.replace(/_/g, ' ')), r.about ? h('div', { class: 'meta' }, r.about) : null) },
+      { key: 'points', label: 'Points', num: true },
+      { key: 'daily_cap', label: 'Daily limit', num: true, cell: (r) => (r.daily_cap == null ? h('span', { class: 'mute' }, 'None') : num(r.daily_cap)) },
+      { key: 'act', label: '', sort: false, cell: (r) => h('button', { class: 'btn out sm', onclick: act(async () => {
+        const v = await formDialog(`Points for: ${r.kind.replace(/_/g, ' ')}`, [{ key: 'points', label: 'Points', type: 'number', value: r.points }, { key: 'daily_cap', label: 'Daily limit per patron (empty = none)', type: 'number', value: r.daily_cap ?? '' }], 'Save', 'Patrons never see points, only their title. Changes apply to new actions from now on.');
+        if (!v) return;
+        await S.api.setPointRule(r.kind, { points: Number(v.points), daily_cap: v.daily_cap === '' || v.daily_cap == null ? null : Number(v.daily_cap) }); toast('Saved'); route();
+      }) }, 'Edit') },
+    ];
+    return [
+      head('Patron titles', 'Patrons earn titles by following, sharing and bringing artisans onto Pahun. Words of support with links, numbers, prices or rude words wait here before the artisan sees them. An invited artisan whose application you reject in Partners counts as not real, and its points are taken back.'),
+      h('div', { class: 'stats' }, stat(num(words.length), 'Words to check'), stat(num(refs.filter((r) => r.status === 'invited' || r.status === 'signed_up').length), 'Artisans on the way'), stat(num(refs.filter((r) => r.status === 'verified' || r.status === 'first_sale').length), 'Artisans brought in')),
+      chips([['words', 'Words to check'], ['refs', 'Brought artisans'], ['rules', 'Point values']], titlesTab, (k) => { titlesTab = k; route(); }, { words: words.length, refs: refs.length }),
+      titlesTab === 'words' ? h('div', { class: 'list' }, table(wordCols, words, { empty: 'Nothing to check.' }).el)
+        : titlesTab === 'refs' ? h('div', { class: 'list' }, table(refCols, refs, { empty: 'No artisans brought in yet.' }).el)
+          : h('div', { class: 'list' }, table(ruleCols, rules, { empty: 'No point values.' }).el),
+    ];
+  }));
+}
+
 /* ---------- inbox (website contact form) ---------- */
 let inboxTab = 'open';
 function inboxView() {
@@ -771,7 +811,7 @@ function logsView() {
     { key: 'message', label: 'Message', cell: (e) => h('details', {}, h('summary', {}, e.message), h('pre', { class: 'small' }, e.details || '')) , get: (e) => e.message },
     { key: 'details', label: 'Details', get: (e) => e.details, sort: false, cell: () => '' },
   ].filter((c) => c.key !== 'details');
-  const WHAT = { settings: 'Settings', admins: 'Staff', partners: 'Partner', orders: 'Order', bookings: 'Booking', requests: 'Request', class_requests: 'Class request', melas: 'Mela', city_meets: 'City meet', artisan_invites: 'Artisan invite', commissions: 'Commission', push_templates: 'Push template', push_sends: 'Push send', monthly_numbers: 'Monthly numbers', reminders: 'Reminder', contact_messages: 'Inbox', crafts: 'Craft' };
+  const WHAT = { settings: 'Settings', admins: 'Staff', partners: 'Partner', orders: 'Order', bookings: 'Booking', requests: 'Request', class_requests: 'Class request', melas: 'Mela', city_meets: 'City meet', artisan_invites: 'Artisan invite', point_rules: 'Point value', support_messages: 'Words of support', artisan_referrals: 'Brought artisan', commissions: 'Commission', push_templates: 'Push template', push_sends: 'Push send', monthly_numbers: 'Monthly numbers', reminders: 'Reminder', contact_messages: 'Inbox', crafts: 'Craft' };
   const diff = (a) => {
     if (!a.old || !a.new) return a.action === 'insert' ? 'Added' : 'Deleted';
     const keys = Object.keys(a.new).filter((k) => !['updated_at', 'reviewed_at', 'reviewed_by', 'handled_at', 'handled_by', 'paid_at', 'paid_out_at'].includes(k) && JSON.stringify(a.old[k]) !== JSON.stringify(a.new[k]));
@@ -882,7 +922,7 @@ const BASE_TITLE = 'Pahun operations';
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { S.unseen = 0; document.title = BASE_TITLE; } });
 
 /* ---------- routing ---------- */
-const VIEWS = { dashboard: dashboardView, metrics: metricsView, users: usersView, partners: partnersView, agents: agentsView, orders: ordersView, bookings: bookingsView, classes: classesView, melas: melasView, meets: meetsView, requests: requestsView, inbox: inboxView, push: pushView, logs: logsView, reminders: remindersView, settings: settingsView };
+const VIEWS = { dashboard: dashboardView, metrics: metricsView, users: usersView, partners: partnersView, agents: agentsView, orders: ordersView, bookings: bookingsView, classes: classesView, melas: melasView, meets: meetsView, titles: titlesView, requests: requestsView, inbox: inboxView, push: pushView, logs: logsView, reminders: remindersView, settings: settingsView };
 async function route() {
   const hash = location.hash.slice(1) || 'dashboard';
   S.view = hash.split('-')[0];

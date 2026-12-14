@@ -201,7 +201,15 @@ export function makeDemo() {
     { id: 1, at: new Date(t0 - 9 * DAY + 10 * 3_600_000).toISOString(), by: 'navneet@pahun.in', what: 'admins', row_id: 'asha@pahun.in', action: 'insert', old: null, new: { email: 'asha@pahun.in', name: 'Asha' } },
   ];
   const settings = { platform_fee_pct: 12, booking_fee: 199, agent_commission_pct: 20 };
-  return { users, activity, partners, events, orders, commissions, bookings, requests, classRequests, melas, cityMeets, invites, contacts, nps, errors, monthly, templates, sends, reminders, audit, settings };
+  // Patron titles: words of support held by the automatic check, artisans patrons brought in, point values.
+  const heldWords = [
+    ['Her Madhubani work changed how I see my own home. Call me on 98765 43210 for a bulk order of twenty paintings, I can pay well.', 'phone number'],
+    ['Lovely work, visit www.example-shop.com for more like this, we resell these at a discount every week for collectors.', 'link'],
+  ].map(([body, why], i) => ({ id: uid(), artisan_id: null, artisan_name: pick(approved('artisan'))?.name || 'Artisan', patron_name: name(), body, status: 'held', hold_reason: why, updated_at: new Date(t0 - i * DAY).toISOString() }));
+  const referrals = Array.from({ length: 7 }, (_, i) => ({ id: uid(), created_at: new Date(t0 - int(0, 60) * DAY).toISOString(), patron_id: null, patron_name: name(), name: name(), craft: pick(['Kantha embroidery', 'Dhokra metal casting', 'Blue pottery', 'Pattachitra', 'Chikankari']), village: pick(['Shantiniketan', 'Bastar', 'Jaipur', 'Raghurajpur', 'Lucknow']), status: ['invited', 'invited', 'signed_up', 'verified', 'first_sale', 'expired', 'rejected'][i], expires_at: new Date(t0 + int(5, 80) * DAY).toISOString() }));
+  const pointRules = [['follow', 10, 10], ['share', 5, 10], ['click', 2, 100], ['signup', 50, 10], ['purchase', 100, null], ['watch', 3, 20], ['lesson', 15, 5], ['event', 50, 2], ['invite_signup', 100, null], ['artisan_verified', 400, null], ['artisan_first_sale', 500, null], ['thanks_received', 25, null], ['support_message', 20, 3]]
+    .map(([kind, points, daily_cap]) => ({ kind, points, daily_cap, about: '' }));
+  return { users, activity, partners, events, orders, commissions, bookings, requests, classRequests, melas, cityMeets, invites, contacts, nps, errors, monthly, templates, sends, reminders, audit, settings, heldWords, referrals, pointRules };
 }
 
 /* ---------- the same numbers the database functions return, computed from the demo data ---------- */
