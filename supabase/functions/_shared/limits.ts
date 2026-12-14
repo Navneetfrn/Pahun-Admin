@@ -18,6 +18,7 @@ export const LIMITS = {
   smsPerPhone: 5, smsProject: 20000,            // sign-in codes
   applyPerIp: 10, applyPerPhone: 3, applyProject: 5000,
   contactPerIp: 10,
+  feedbackPerUser: 5,                            // in-app feedback, signed in (also 1 a minute)
   errorsPerIp: 60,
   uploadsPerArtisan: 20,
   asksPerPatron: 20,
