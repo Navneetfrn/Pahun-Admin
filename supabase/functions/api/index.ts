@@ -8,7 +8,7 @@
  * Lists come 50 at a time (`?after=` for the next page). Costly or annoying actions have a
  * daily limit per person (see _shared/limits.ts).
  *
- *   GET    /artisans?craft=&state=&cause=&after=   public artisan pages, most followed first
+ *   GET    /artisans?craft=&state=&cause=&after=   public artisan pages, most followed first (after = the `next` it returned)
  *   POST   /me/push-token            { token, platform }
  *   DELETE /me/push-token            { token }
  *   POST   /artisans/:id/follow      DELETE /artisans/:id/follow
@@ -66,11 +66,14 @@ async function listArtisans(q: URLSearchParams) {
   if (q.get('craft')) s = s.eq('craft', text(q.get('craft'), 60));
   if (q.get('state')) s = s.eq('state', text(q.get('state'), 60));
   if (q.get('cause')) s = s.contains('causes', [text(q.get('cause'), 40)]);
-  const after = Number(q.get('after'));
-  if (Number.isFinite(after) && q.get('after')) s = s.lte('followers', after);
+  // Next page after "<followers>:<id>": by followers alone, a page of 50 artisans with the same
+  // count (every new artisan has 0) would come back again and again.
+  const m = /^(\d{1,9}):([0-9a-f-]{36})$/.exec(q.get('after') ?? '');
+  if (m && UUID.test(m[2])) s = s.or(`followers.lt.${m[1]},and(followers.eq.${m[1]},id.gt.${m[2]})`);
   const { data, error } = await s;
   if (error) throw error;
-  return json({ artisans: data, next: data.length === PAGE ? data[data.length - 1].followers : null }, 200);
+  const last = data[data.length - 1];
+  return json({ artisans: data, next: data.length === PAGE ? `${last.followers}:${last.id}` : null }, 200);
 }
 
 /* ---------- push tokens ---------- */
@@ -240,8 +243,21 @@ async function createOrder({ me, body }: Ctx) {
   if ([...byArtisan.keys()].some((a) => !acct.get(a))) return fail('One of these artisans can’t take payments yet', 409);
 
   const amountPaise = works.reduce((n, w) => n + w.price_inr * 100, 0);
-  const { data: co, error: ce } = await db.from('checkouts').upsert({ patron_uid: me.id, idem_key: idemKey, amount_paise: amountPaise }, { onConflict: 'patron_uid,idem_key' }).select().single();
-  if (ce) throw ce;
+  // Only one tap makes the Razorpay order: the one that adds the checkout row. Two taps at the same
+  // moment used to make two Razorpay orders and two sets of order rows for one checkout.
+  let { data: co, error: ce } = await db.from('checkouts').insert({ patron_uid: me.id, idem_key: idemKey, amount_paise: amountPaise }).select().maybeSingle();
+  if (ce && ce.code !== '23505') throw ce;
+  if (!co) {
+    // An earlier try with this key that never got its Razorpay order (it failed half way): take it
+    // over once it is a minute old, so a tap still in progress isn't doubled.
+    const { data: stale, error: se } = await db.from('checkouts').update({ amount_paise: amountPaise, created_at: new Date().toISOString() })
+      .eq('patron_uid', me.id).eq('idem_key', idemKey).is('razorpay_order_id', null).eq('status', 'created')
+      .lt('created_at', new Date(Date.now() - 60_000).toISOString()).select().maybeSingle();
+    if (se) throw se;
+    if (!stale) return fail('Your payment is already starting. Wait a moment, then try again.', 409);
+    co = stale;
+    await db.from('orders').delete().eq('checkout_id', co.id).eq('status', 'awaiting_payment');
+  }
   const transfers = [...byArtisan.entries()].map(([artisanId, ws]) => ({
     account: acct.get(artisanId)!, amountPaise: Math.round(ws.reduce((n, w) => n + w.price_inr * 100, 0) * (1 - feePct / 100)),
     notes: { pahun_checkout: co.id, artisan: artisanId },
@@ -322,9 +338,19 @@ async function ship({ me, parts }: Ctx) {
   if (!o.address) return fail('Order has no delivery address');
   const { data: acct } = await db.from('artisan_accounts').select('pickup_location').eq('artisan_id', me.id).maybeSingle();
   if (!acct?.pickup_location) return fail('Pahun hasn’t set up your pickup address yet. Call us.', 409);
+  // One courier booking per order: a double tap (or two phones) used to book and pay for two.
+  const { data: mine } = await db.from('orders').update({ shipment_id: 'booking' }).eq('id', o.id).eq('artisan_uid', me.id)
+    .in('status', ['new', 'packed']).is('shipment_id', null).select('id');
+  if (!mine?.length) return fail('This order is already being shipped', 409);
   const ids = ((o.items ?? []) as { id: string }[]).map((i) => i.id);
   const { data: ws } = await db.from('works').select('id, title, price_inr, dims_cm, weight_kg').in('id', ids);
-  const r = await shipOrder(o.id, ws ?? [], Number(o.amount), !!o.gift, acct.pickup_location, o.address);
+  let r: Awaited<ReturnType<typeof shipOrder>>;
+  try {
+    r = await shipOrder(o.id, ws ?? [], Number(o.amount), !!o.gift, acct.pickup_location, o.address);
+  } catch (e) {
+    await db.from('orders').update({ shipment_id: null }).eq('id', o.id).eq('shipment_id', 'booking');
+    throw e;
+  }
   await db.from('orders').update({ status: 'shipped', shipment_id: r.shipmentId, tracking: r.awb }).eq('id', o.id);
   await pushToUser(db, o.patron_uid, 'Your piece is on its way', `Shipped with ${r.courier}. Tracking ${r.awb}.`, { url: '/following' }).catch(() => {});
   return json({ awb: r.awb, courier: r.courier });
@@ -614,6 +640,15 @@ async function deleteMe({ me }: Ctx) {
   // Orders are kept for 8 years for tax law, without the name and phone.
   await db.from('orders').update({ patron_name: null, patron_phone: null, address: null }).eq('patron_uid', me.id);
   await db.from('app_activity').delete().eq('user_id', me.id);
+  // The profile photo is in a public bucket: it must go too, or its link keeps working.
+  await db.storage.from('avatars').remove([`${me.id}/avatar.jpg`]);
+  // Rows kept for staff (meets, invites, class requests) lose the link to the account when it is
+  // deleted, but kept a copy of the name: remove that too.
+  await Promise.all([
+    db.from('city_meets').update({ host_name: '' }).eq('host_id', me.id),
+    db.from('artisan_invites').update({ patron_name: '' }).eq('patron_id', me.id),
+    db.from('class_requests').update({ artisan_name: '' }).eq('artisan_id', me.id),
+  ]);
   const { error } = await db.auth.admin.deleteUser(me.id); // profiles, artisan page, follows, asks go with it
   if (error) throw error;
   await db.from('app_users').delete().eq('id', me.id);

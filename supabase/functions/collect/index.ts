@@ -58,6 +58,8 @@ Deno.serve(serve(async (req) => {
       const phone = text(b.phone, 20).replace(/[^\d+]/g, '');
       if (!message) return fail('Write a message');
       if (!email && !phone) return fail('Add an email or phone so we can reply');
+      // Staff reply with one tap (a mailto: link), so only a plain address is kept.
+      if (email && !/^[^\s@?&#<>",;:()\[\]\\]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(email)) return fail('Check the email address');
       if (!(await humanCheck(b.captcha, ip))) return fail('Please tick “I’m not a robot” and try again', 403);
       if (!(await takeDailySlot(db, ip, 'contact-ip', LIMITS.contactPerIp))) return fail('Thanks, we have your messages and will reply soon.', 429);
       const key = email || phone;

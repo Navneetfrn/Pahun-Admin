@@ -20,6 +20,7 @@ import { decodeUpload } from '../_shared/files.ts';
 import { clientIp, fail, json, preflight, serve, serverError, text } from '../_shared/http.ts';
 import { LIMITS, takeDailySlot } from '../_shared/limits.ts';
 import { humanCheck } from '../_shared/turnstile.ts';
+import { phoneDigits } from '../_shared/phone.ts';
 
 const db = service();
 const TYPES = ['artisan', 'delivery', 'agent', 'advertiser', 'retailer', 'collective'];
@@ -46,7 +47,7 @@ Deno.serve(serve(async (req) => {
     if (!name) return fail('Add your name');
     if (phone.replace(/\D/g, '').length < 10) return fail('Add a phone number we can call');
     if (!(await takeDailySlot(db, ip, 'apply-ip', LIMITS.applyPerIp, LIMITS.applyProject))) return fail('Too many applications today. Please try tomorrow.', 429);
-    if (!(await takeDailySlot(db, phone, 'apply-phone', LIMITS.applyPerPhone))) return fail('We already have your application. Our team will call you.', 429);
+    if (!(await takeDailySlot(db, phoneDigits(phone) ?? phone.replace(/\D/g, ''), 'apply-phone', LIMITS.applyPerPhone))) return fail('We already have your application. Our team will call you.', 429);
 
     const details: Record<string, string> = {};
     if (b.details && typeof b.details === 'object') {

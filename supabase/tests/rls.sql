@@ -118,6 +118,16 @@ set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000
 select t.ok(t.try('update works set stock = 3 where id = ''00000000-0000-0000-0000-0000000000f1''') = 'ok', 'artisan can change stock of own work');
 select t.ok(t.try('update works set stock = 0 where id = ''00000000-0000-0000-0000-0000000000f2''') = 'ok'
   and (select count(*) from works where id = '00000000-0000-0000-0000-0000000000f2') = 0, 'artisan cannot touch someone else''s work');
+reset role;
+update works set hidden_by_staff = true where id = '00000000-0000-0000-0000-0000000000f1';
+set role authenticated;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000b","aal":"aal1"}';
+select t.try('update works set status = ''live'' where id = ''00000000-0000-0000-0000-0000000000f1''');
+reset role;
+select t.ok((select status from works where id = '00000000-0000-0000-0000-0000000000f1') = 'hidden', 'artisan cannot show a piece staff hid');
+update works set hidden_by_staff = false, status = 'live' where id = '00000000-0000-0000-0000-0000000000f1';
+set role authenticated;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000b","aal":"aal1"}';
 select t.ok(t.try('select * from artisan_accounts') = '42501' or (select count(*) from artisan_accounts) = 0, 'artisan cannot read payout accounts');
 select t.ok(t.try('select * from follows') = 'ok' and (select count(*) from follows) = 0, 'artisan cannot list who follows them directly (only names, through the api)');
 reset role;
