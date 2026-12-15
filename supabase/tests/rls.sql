@@ -306,6 +306,45 @@ select t.ok((select count(*) from artisan_referrals) = 0 and (select count(*) fr
 reset role;
 delete from partners where id in ('00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-0000000000c4');
 
+-- QR stall stickers: only staff with the 2-step code make, see, link and unlink them; anyone can
+-- open one, and only a public artisan page ever comes back.
+delete from stall_codes where batch = 'rls-test';
+set role authenticated;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000a","aal":"aal1"}';
+select t.ok(t.try('select public.stall_codes_make(3, ''rls-test'')') = '42501', 'a patron cannot make stickers');
+select t.ok(t.try('insert into stall_codes (code, number) values (''ABCDEF'', 99001)') = '42501', 'a patron cannot add stickers directly');
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000005f","email":"staff@pahun.in","aal":"aal1"}';
+select t.ok(t.try('select public.stall_codes_make(3, ''rls-test'')') = '42501', 'staff without the 2-step code cannot make stickers');
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000005f","email":"staff@pahun.in","aal":"aal2"}';
+select t.ok((select count(*) from public.stall_codes_make(3, 'rls-test')) = 3, 'staff make a batch of stickers');
+select t.ok(t.try('select public.stall_codes_make(501, ''rls-test'')') = '22023', 'at most 500 stickers at a time');
+select t.ok((select count(*) from stall_codes_list where batch = 'rls-test') = 3, 'staff see the stickers');
+select public.stall_code_link((select code from stall_codes where batch = 'rls-test' order by number limit 1), '00000000-0000-0000-0000-00000000000b', '42');
+select public.stall_code_link((select code from stall_codes where batch = 'rls-test' order by number offset 1 limit 1), '00000000-0000-0000-0000-0000000000a1', '43');
+reset role;
+select t.ok((select count(*) from audit_log where what = 'stall_codes' and by = 'staff@pahun.in') >= 5, 'making and linking stickers is in the staff log');
+select t.ok((select number from stall_codes where batch = 'rls-test' order by number offset 1 limit 1) = (select number from stall_codes where batch = 'rls-test' order by number limit 1) + 1, 'sticker numbers follow on');
+select (array_agg(code order by number))[1] as q1, (array_agg(code order by number))[2] as q2, (array_agg(code order by number))[3] as q3
+  from stall_codes where batch = 'rls-test' \gset
+set role anon;
+set request.jwt.claims = '{"role":"anon"}';
+select t.ok(t.try('select * from stall_codes') = '42501', 'public cannot list stickers');
+select t.ok(public.stall_code_open(:'q1') #>> '{artisan,slug}' = 'bina', 'a linked sticker opens the artisan');
+select t.ok(public.stall_code_open(:'q1')::text not like '%9190%', 'no phone number in a scan');
+select t.ok(public.stall_code_open(:'q2') ->> 'status' = 'unused', 'a sticker on a hidden page reads as joining soon');
+select t.ok(public.stall_code_open(lower(:'q3')) ->> 'status' = 'unused', 'an unlinked sticker reads as joining soon');
+select t.ok(public.stall_code_open('ZZZZZ2') ->> 'status' = 'unknown' and public.stall_code_open('x''; drop') ->> 'status' = 'unknown', 'an unknown code goes nowhere');
+select t.ok(t.try('select public.stall_code_unlink(''ABCDEF'')') = '42501', 'public cannot unlink a sticker');
+reset role;
+select t.ok((select scans from stall_codes where batch = 'rls-test' order by number limit 1) = 2, 'scans are counted');
+set role authenticated;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000b","aal":"aal1"}';
+select t.ok(t.try('select public.stall_code_link((select ''ABCDEF''), auth.uid(), ''1'')') = '42501', 'an artisan cannot link a sticker to themselves');
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000005f","email":"staff@pahun.in","aal":"aal2"}';
+select t.ok((public.stall_code_unlink((select code from stall_codes where batch = 'rls-test' order by number limit 1))).artisan_id is null, 'staff unlink a sticker put on the wrong stall');
+reset role;
+delete from stall_codes where batch = 'rls-test';
+
 /* ---------- limits ---------- */
 select t.ok(public.take_daily_slot('919000000001', 'sms-test', 2) and public.take_daily_slot('919000000001', 'sms-test', 2)
   and not public.take_daily_slot('919000000001', 'sms-test', 2), 'daily limit stops the third code');

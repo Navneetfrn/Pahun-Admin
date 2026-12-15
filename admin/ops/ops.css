@@ -198,3 +198,22 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: 
 }
 .card.stack > .btn, .card.stack > .row > .btn { justify-self: start; }
 @media (max-width: 900px) { .side .brand, .side .who { display: none; } }
+
+/* QR stickers: the link screen is used on a phone at a stall, one-handed */
+.linkflow { max-width: 520px; }
+.linkflow h2 { margin: 4px 0 0; }
+.scanframe { position: relative; border-radius: var(--r-md); overflow: hidden; background: #000; aspect-ratio: 1 / 1; max-height: 60vh; }
+.scanvid { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scanframe::after { content: ''; position: absolute; inset: 18%; border: 3px solid rgba(255, 255, 255, 0.9); border-radius: 14px; box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.25); pointer-events: none; }
+.input.code { text-transform: uppercase; letter-spacing: 0.2em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.photorow { align-items: center; gap: 14px; }
+.photoprev { width: 84px; height: 84px; flex: none; border-radius: 50%; overflow: hidden; background: var(--tint); display: grid; place-items: center; color: var(--red); }
+.photoprev svg { width: 36px; height: 36px; }
+.photoprev img { width: 100%; height: 100%; object-fit: cover; }
+.stickerid { gap: 10px; align-items: center; padding: 10px 14px; }
+.btn.big { min-height: 52px; font-size: 17px; width: 100%; }
+.linkflow .btn.ghost { width: 100%; }
+.qcard { margin-bottom: 16px; border-left: 4px solid var(--red); }
+.donecard h2 { color: var(--red); }
+@media (max-width: 600px) { .linkflow { max-width: none; } }
+@media (max-width: 600px) { .shell:has(.linkflow) .side { display: none; } }

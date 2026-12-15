@@ -38,6 +38,7 @@ const ICONS = {
   chat: 'M4 20l1.5-4A8 8 0 1 1 9 19.5z',
   moon: 'M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z',
   craft: 'M4 5h16v14H4zM4 9h16M9 9v10',
+  qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2',
 };
 export function icon(n) {
   const s = h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' });

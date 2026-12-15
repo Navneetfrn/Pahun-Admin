@@ -35,6 +35,7 @@
  *   GET    /artisan/support          words of support about me, waiting and shown
  *   POST   /artisan/support/:id      { action: 'show' | 'hide' }  the artisan decides what shows on their page
  *   DELETE /me                       delete the account (needs a sign-in in the last 10 minutes)
+ *   POST   /ops/stall-link           staff only: link a pre-printed QR sticker to an artisan, making their account (see stall.ts)
  */
 import { caller, service, type Caller } from '../_shared/auth.ts';
 import { hmacHex } from '../_shared/crypto.ts';
@@ -44,6 +45,7 @@ import { confirmCheckout } from '../_shared/orders.ts';
 import { pushToUser } from '../_shared/push.ts';
 import { checkoutSignatureOk, createHeldOrder, keyId, paymentsOn, releaseHeld } from '../_shared/razorpay.ts';
 import { shipOrder, trackAwb, type Address } from '../_shared/shiprocket.ts';
+import { stallLink } from './stall.ts';
 
 const db = service();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -639,6 +641,7 @@ Deno.serve(serve(async (req) => {
     if (route === 'GET /health') return json({ ok: true });
     if (route === 'GET /artisans') return await listArtisans(url.searchParams);
     if (route === 'POST /go') return await go(req);
+    if (route === 'POST /ops/stall-link') return await stallLink(req); // checks staff itself; takes a photo, so a bigger body
 
     const me = await caller(req);
     if (!me) return fail('Please sign in', 401);

@@ -66,6 +66,7 @@ authenticator code** (Supabase MFA); the database refuses every read and change 
 | Custom requests, Inbox | Made-to-order leads with status; website messages with reply by email, close and reopen |
 | Push campaigns | Templates with a phone preview and character limits, audiences with live sizes, test to me, send (confirm first), switch off, sent history |
 | Logs | App errors (last 24 h count) and every staff change, old → new, written by the database and not editable |
+| QR stickers | Make a batch of numbered QR stickers (print-ready PDF, 4 per A4 page); at a mela stall, scan one on a phone, fill in the artisan's name, mobile, craft, stall and photo, and their account, page and partner application are made and the sticker linked in one step. Works with no signal (saved on the phone, sent when the signal returns). Unlink, move to another stall, print again; scans counted per sticker |
 | Reminders, Settings | Owner to-dos due on a date or at a number of users; dark theme; desktop alerts for new activity |
 
 Everywhere: refreshes every minute, alerts for new applications / messages / requests / sign-ups,

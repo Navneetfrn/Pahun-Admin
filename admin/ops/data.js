@@ -127,6 +127,22 @@ async function live({ supabaseUrl, supabaseAnonKey }) {
       const pn = new Map(ps.map((p) => [p.id, p.name]));
       return rows.map((r) => ({ ...r, patron_name: pn.get(r.patron_id) || '' }));
     },
+    /* QR stickers for stalls (supabase/migrations/*_stall_qr.sql, api function POST /ops/stall-link) */
+    stallCodes: () => sb.from('stall_codes_list').select('*').order('number', { ascending: false }).limit(500).then(must),
+    stallCode: (code) => sb.from('stall_codes_list').select('*').eq('code', code).maybeSingle().then(must),
+    makeStallCodes: (n, batch) => rpc('stall_codes_make', { p_count: n, p_batch: batch }),
+    unlinkStall: (code) => rpc('stall_code_unlink', { p_code: code }),
+    async linkStall(item) {
+      if (!navigator.onLine) throw Object.assign(new Error('No signal'), { offline: true });
+      const { code, name, phone, craft, village, state, stall, photo, move } = item;
+      const { data, error } = await sb.functions.invoke('api/ops/stall-link', { body: { code, name, phone, craft, village, state, stall, photo, move } });
+      if (!error) return data;
+      if (/Fetch|Relay/.test(error.name)) throw Object.assign(new Error('No signal'), { offline: true });
+      let m = error.message, status = error.context?.status, body = {};
+      try { body = await error.context.json(); m = body.error || m; } catch {}
+      if (status === 401) throw authErr(m);
+      throw Object.assign(new Error(m), { conflict: status === 409, linkedTo: body.linkedTo });
+    },
     pointRules: () => sb.from('point_rules').select('kind, points, daily_cap, about').order('kind').then(must),
     setPointRule: (kind, p) => patch('point_rules', kind, p, 'kind'),
     setContact: (id, p) => patch('contact_messages', id, { ...p, handled_by: session.user.email, handled_at: new Date().toISOString() }),
@@ -167,6 +183,14 @@ function demo() {
   const log = (what, row_id, action, old, nw) => D.audit.unshift({ id: (D.audit[0]?.id || 0) + 1, at: new Date().toISOString(), by: me, what, row_id: String(row_id), action, old, new: nw });
   const find = (list, id) => { const r = list.find((x) => x.id === id); if (!r) throw new Error('Not found'); return r; };
   const update = (what, list, id, p) => { const r = find(list, id); const old = structuredClone(r); Object.assign(r, p); log(what, id, 'update', old, structuredClone(r)); return later(r); };
+  // QR stickers: twelve made for the mela, a few already on stalls.
+  const demoCode = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+  const stalls = () => (D.stallCodes ||= Array.from({ length: 12 }, (_, i) => {
+    const on = [['Kamla Devi', 'Madhubani painting', '42', 31], ['Rameshwar Prajapati', 'Blue pottery', '17', 12], ['Sita Bai', 'Gond painting', '108', 5], ['Imran Khatri', 'Ajrakh block print', '63', 0]][i];
+    const at = new Date(Date.now() - (12 - i) * 3_600_000).toISOString();
+    return { code: demoCode(), number: i + 1, batch: 'Surajkund 2027', artisan_id: on ? crypto.randomUUID() : null, artisan_name: on?.[0] ?? null, artisan_craft: on?.[1] ?? null,
+      stall: on?.[2] ?? null, linked_at: on ? at : null, linked_by: on ? me : null, scans: on?.[3] ?? 0, created_at: new Date(Date.now() - 6 * 86_400_000).toISOString(), created_by: me };
+  }));
 
   return {
     mode: 'demo',
@@ -274,6 +298,26 @@ function demo() {
     heldWords: () => later(D.heldWords.filter((r) => r.status === 'held')),
     setWords: (id, status) => update('support_messages', D.heldWords, id, { status }),
     referrals: () => later([...D.referrals].sort((a, b) => b.created_at.localeCompare(a.created_at))),
+    stallCodes: () => later([...stalls()].sort((a, b) => b.number - a.number)),
+    stallCode: (code) => later(stalls().find((r) => r.code === code) || null),
+    makeStallCodes(n, batch) {
+      if (!(n >= 1 && n <= 500)) throw new Error('Make 1 to 500 codes at a time');
+      const top = Math.max(0, ...stalls().map((r) => r.number));
+      const made = Array.from({ length: n }, (_, i) => ({ code: demoCode(), number: top + i + 1, batch, artisan_id: null, artisan_name: null, artisan_craft: null, stall: null, linked_at: null, linked_by: null, scans: 0, created_at: new Date().toISOString(), created_by: me }));
+      D.stallCodes.push(...made); log('stall_codes', made[0].code, 'insert', null, { batch, count: n });
+      return later(made);
+    },
+    unlinkStall(code) { const r = stalls().find((x) => x.code === code); if (!r) throw new Error('No sticker with that code'); const old = structuredClone(r); Object.assign(r, { artisan_id: null, artisan_name: null, artisan_craft: null, stall: null, linked_at: null, linked_by: null }); log('stall_codes', code, 'update', old, r); return later(r); },
+    async linkStall(item) {
+      if (!navigator.onLine) throw Object.assign(new Error('No signal'), { offline: true });
+      const r = stalls().find((x) => x.code === item.code);
+      if (!r) throw new Error('No sticker with that code. Is it one of ours?');
+      if (r.artisan_id && r.artisan_name !== item.name && !item.move) throw Object.assign(new Error(`Sticker #${String(r.number).padStart(3, '0')} is already linked to ${r.artisan_name}.`), { conflict: true, linkedTo: r.artisan_name });
+      const old = structuredClone(r);
+      Object.assign(r, { artisan_id: crypto.randomUUID(), artisan_name: item.name, artisan_craft: item.craft || null, stall: item.stall || null, linked_at: new Date().toISOString(), linked_by: me });
+      log('stall_codes', r.code, 'update', old, r);
+      return later({ code: r.code, number: r.number, artisan: { id: r.artisan_id, slug: item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name: item.name }, created: true });
+    },
     pointRules: () => later(D.pointRules),
     setPointRule: (kind, p) => { const r = D.pointRules.find((x) => x.kind === kind); Object.assign(r, p); log('point_rules', kind, 'update', null, r); return later(r); },
     setContact: (id, p) => update('contact_messages', D.contacts, id, { ...p, handled_by: me, handled_at: new Date().toISOString() }),

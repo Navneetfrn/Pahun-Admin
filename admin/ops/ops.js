@@ -4,6 +4,7 @@
    orders, bookings, agents, push campaigns, monitoring, reminders and settings. */
 import { h, fill, icon, toast, num, inr, pct, ago, dateFmt, dateTime, isToday, monthLabel, contactLinks, confirmDialog, formDialog, fold, lazy, table, exportBtn, lineChart, barChart, spark, downloadXlsx } from './ui.js';
 import { connect, isoDay } from './data.js';
+import { stickerPdf, startScanner, shrinkPhoto, queue, flushQueue, codeFrom, stickerNo, CODE_RE } from './stickers.js';
 import { PARTNER_TYPES, PAID_TYPES, PARTNER_STATUS, ORDER_STATUS, BOOKING_STATUS, CLASS_STATUS, INVITE_STATUS, MONTHS, REQUEST_STATUS, SEGMENTS, SCREENS, ACTIVITY, BANDS } from './model.js';
 
 // Refuse to run inside another site's frame (GitHub Pages can't send the header that does this).
@@ -28,7 +29,7 @@ const privacy = () => h('div', { class: 'privacy small' }, 'Personal details her
 /* ---------- shell ---------- */
 const NAV = [
   ['Overview', [['dashboard', 'Dashboard', 'home'], ['metrics', 'Metrics & numbers', 'chart']]],
-  ['People', [['users', 'Users', 'users'], ['partners', 'Partners & approvals', 'partners'], ['agents', 'Agents', 'agents']]],
+  ['People', [['users', 'Users', 'users'], ['partners', 'Partners & approvals', 'partners'], ['agents', 'Agents', 'agents'], ['stickers', 'QR stickers', 'qr']]],
   ['Business', [['orders', 'Orders', 'orders'], ['bookings', 'Bookings', 'bookings'], ['classes', 'Class requests', 'bookings'], ['melas', 'Melas', 'bookings'], ['meets', 'City meets & invites', 'users'], ['titles', 'Patron titles', 'users'], ['requests', 'Custom requests', 'requests'], ['inbox', 'Inbox', 'inbox']]],
   ['Run', [['push', 'Push campaigns', 'push'], ['logs', 'Logs', 'logs'], ['reminders', 'Reminders', 'bell'], ['settings', 'Settings', 'settings']]],
 ];
@@ -577,6 +578,198 @@ function classesView() {
   }));
 }
 
+/* ---------- QR stickers: printed before a mela, linked to an artisan at their stall ---------- */
+const QS = { show: 'all' };
+const stickerPill = (r) => (r.artisan_id ? pill('Linked', 'ok') : pill('Not linked yet', 'line'));
+async function downloadStickers(codes, batch) {
+  if (!codes.length) return toast('No stickers to print');
+  toast(`Making the print file for ${codes.length} sticker${codes.length > 1 ? 's' : ''}…`);
+  const blob = await stickerPdf([...codes].sort((a, b) => a.number - b.number), { batch });
+  const nums = codes.map((c) => c.number);
+  const a = h('a', { href: URL.createObjectURL(blob), download: `pahun-qr-stickers-${stickerNo(Math.min(...nums)).slice(1)}-${stickerNo(Math.max(...nums)).slice(1)}.pdf` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  toast('Print file ready. Print at actual size (100%), 4 stickers to an A4 page, cut on the dashed lines.');
+}
+function queueCard() {
+  const el = h('div', {});
+  queue.all().then((items) => {
+    if (!items.length) return fill(el);
+    const waiting = items.filter((i) => !i.problem), stuck = items.filter((i) => i.problem);
+    fill(el, h('div', { class: 'card stack qcard' },
+      h('div', { class: 'row' }, h('h3', {}, `${items.length} link${items.length > 1 ? 's' : ''} saved on this phone`), h('div', { class: 'grow' }),
+        waiting.length ? h('button', { class: 'btn sm', onclick: act(async () => { await sendQueued(true); route(); }) }, 'Send now') : null),
+      waiting.length ? h('div', { class: 'small mute' }, 'Made with no signal. They send by themselves when the signal comes back; keep this page open.') : null,
+      ...items.map((i) => h('div', { class: 'row small' }, h('b', {}, i.number ? stickerNo(i.number) : i.code), ` ${i.name}${i.stall ? ` · stall ${i.stall}` : ''}`, h('div', { class: 'grow' }),
+        i.problem ? h('span', { class: 'warn' }, i.problem) : h('span', { class: 'mute' }, `waiting since ${dateTime(i.queuedAt)}`),
+        i.problem ? h('button', { class: 'btn out sm', onclick: act(async () => { await queue.retry(i.code, i.conflict); await sendQueued(true); route(); }) }, i.conflict ? `Move it to ${i.name}` : 'Try again') : null,
+        i.problem ? h('button', { class: 'btn ghost sm', onclick: act(async () => { if (await confirmDialog('Remove this saved link?', `${i.name}’s details typed at the stall will be deleted from this phone.`, 'Remove', true)) { await queue.remove(i.code); route(); } }) }, 'Remove') : null)),
+      stuck.length ? h('div', { class: 'small mute' }, 'A sticker already on another stall is only moved when you say so.') : null));
+  });
+  return el;
+}
+let sending = false;
+async function sendQueued(loud) {
+  if (sending || !S.api || !navigator.onLine) return;
+  sending = true;
+  try {
+    const { done, failed } = await flushQueue((it) => S.api.linkStall(it));
+    if (done.length) toast(`${done.length} saved link${done.length > 1 ? 's' : ''} sent: ${done.map((d) => d.name).join(', ')}`);
+    else if (failed.length && loud) toast(`${failed.length} link${failed.length > 1 ? 's' : ''} need fixing`);
+  } catch (e) { if (loud) toast(e.message); } finally { sending = false; }
+}
+window.addEventListener('online', () => { sendQueued(false).then(() => { if (S.view === 'stickers') route(); }); });
+
+function stickersView() {
+  return shell('stickers', [lazy(() => S.api.stallCodes(), (rows) => {
+    const linked = rows.filter((r) => r.artisan_id);
+    const shown = QS.show === 'linked' ? linked : QS.show === 'unused' ? rows.filter((r) => !r.artisan_id) : rows;
+    const make = async () => {
+      const v = await formDialog('Make QR codes', [
+        { key: 'n', label: 'How many stickers', type: 'number', value: 150, min: 1, max: 500, required: true },
+        { key: 'batch', label: 'Printed on each sticker (small)', value: rows[0]?.batch || '', placeholder: 'Surajkund 2027', presets: ['Surajkund 2027'] },
+      ], 'Make and download', 'Each sticker gets the next number and its own random link. Make a few more than you need: spares cover mistakes and new stalls.');
+      if (!v) return;
+      const n = Math.round(v.n || 0);
+      if (n < 1 || n > 500) return toast('Make 1 to 500 at a time');
+      const made = await S.api.makeStallCodes(n, v.batch);
+      await downloadStickers(made, v.batch);
+      route();
+    };
+    const reprint = async () => {
+      const top = Math.max(0, ...rows.map((r) => r.number));
+      const v = await formDialog('Print stickers again', [
+        { key: 'from', label: 'From sticker number', type: 'number', value: 1, min: 1, required: true },
+        { key: 'to', label: 'To sticker number', type: 'number', value: top, min: 1, required: true },
+      ], 'Download', 'Same codes as before, for a sticker that was lost or damaged. A reprinted sticker opens the same artisan.');
+      if (!v) return;
+      await downloadStickers(rows.filter((r) => r.number >= v.from && r.number <= v.to), rows[0]?.batch || '');
+    };
+    const unlink = async (r) => {
+      if (!(await confirmDialog(`Unlink sticker ${stickerNo(r.number)}?`, `It is linked to ${r.artisan_name}${r.stall ? ` (stall ${r.stall})` : ''}. After unlinking, a scan shows “This stall is joining Pahun soon” until you link it again. ${r.artisan_name}’s account and page stay.`, 'Unlink', true))) return;
+      await S.api.unlinkStall(r.code); toast(`Sticker ${stickerNo(r.number)} unlinked`); route();
+    };
+    const cols = [
+      { key: 'number', label: 'Sticker', num: true, cell: (r) => h('div', {}, h('b', {}, stickerNo(r.number)), h('div', { class: 'meta' }, h('code', {}, r.code))) },
+      { key: 'status', label: 'Status', get: (r) => (r.artisan_id ? 'Linked' : 'Not linked yet'), cell: stickerPill },
+      { key: 'artisan_name', label: 'Artisan', cell: (r) => (r.artisan_id ? h('div', {}, h('div', { class: 'name' }, r.artisan_name), h('div', { class: 'meta' }, r.artisan_craft || '')) : h('span', { class: 'mute' }, '—')) },
+      { key: 'stall', label: 'Stall', cell: (r) => r.stall || '—' },
+      { key: 'scans', label: 'Scans', num: true },
+      { key: 'linked_at', label: 'Linked', get: (r) => r.linked_at || '', cell: (r) => (r.linked_at ? h('div', { class: 'small' }, dateTime(r.linked_at), h('div', { class: 'meta' }, r.linked_by || '')) : '—') },
+      { key: 'act', label: '', sort: false, cell: (r) => h('div', { class: 'row nowrap' },
+        h('button', { class: 'btn out sm', onclick: act(() => go(`link-${r.code}`)) }, r.artisan_id ? 'Move' : 'Link'),
+        r.artisan_id ? h('button', { class: 'btn ghost sm', onclick: act(() => unlink(r)) }, 'Unlink') : null,
+        h('button', { class: 'btn ghost sm', title: 'Download this sticker again', onclick: act(() => downloadStickers([r], r.batch)) }, 'Print')) },
+    ];
+    return [
+      head('QR stickers', 'Print stickers before a mela. At the stall, scan one and fill in the artisan’s details: their account and page are made and the sticker opens their page. Visitors who scan it can follow them.',
+        h('div', { class: 'row' }, h('button', { class: 'btn', onclick: act(() => go('link')) }, icon('plus'), 'Link a QR code'), h('button', { class: 'btn out', onclick: act(make) }, 'Make QR codes'),
+          rows.length ? h('button', { class: 'btn ghost', onclick: act(reprint) }, 'Print again') : null)),
+      queueCard(),
+      h('div', { class: 'stats' }, stat(num(rows.length), 'Stickers made'), stat(num(linked.length), 'Linked to an artisan'), stat(num(rows.length - linked.length), 'Not linked yet'), stat(num(rows.reduce((s, r) => s + (r.scans || 0), 0)), 'Scans by visitors')),
+      h('div', { class: 'row' }, chips([['all', 'All'], ['unused', 'Not linked yet'], ['linked', 'Linked']], QS.show, (k) => { QS.show = k; route(); }, { all: rows.length, unused: rows.length - linked.length, linked: linked.length }),
+        h('div', { class: 'grow' }), exportBtn('pahun-qr-stickers', cols.filter((c) => c.key !== 'act').concat([{ key: 'batch', label: 'Batch' }, { key: 'link', label: 'Link', get: (r) => `pahun.in/q/${r.code}` }]), async () => shown)),
+      h('div', { class: 'list' }, table(cols, shown, { empty: 'No stickers yet. Press “Make QR codes” to print the first batch.' }).el),
+      privacy(),
+    ];
+  })]);
+}
+
+/* Link a sticker at the stall: scan, fill in, done. Made for a phone held in one hand. */
+let stopScan = null;
+function linkView(preset, offline) {
+  if (stopScan) { stopScan(); stopScan = null; }
+  const box = h('div', { class: 'linkflow stack' });
+  const scanStep = () => {
+    const video = h('video', { class: 'scanvid', autoplay: true, muted: true, playsinline: true });
+    const status = h('div', { class: 'small mute' }, 'Point the camera at the sticker’s QR code.');
+    const typed = h('input', { class: 'input code', maxlength: 6, autocapitalize: 'characters', autocomplete: 'off', placeholder: '7KQ2X9', 'aria-label': 'Code under the QR' });
+    const useTyped = () => { const c = codeFrom(typed.value); if (!c) { status.textContent = 'Type the 6 letters and numbers after pahun.in/q/ on the sticker.'; return; } if (stopScan) stopScan(); formStep(c); };
+    fill(box, h('h2', {}, '1. Scan the sticker'), h('div', { class: 'scanframe' }, video), status,
+      h('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); useTyped(); } }, h('label', { class: 'f grow' }, 'Or type the code under the QR', typed), h('button', { class: 'btn out', type: 'submit' }, 'Use code')));
+    startScanner(video, (code) => { stopScan = null; if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(60); formStep(code); })
+      .then((stop) => { stopScan = stop; })
+      .catch((e) => { status.textContent = /denied|allowed|Permission/i.test(e.message) ? 'The camera is blocked for this page. Allow it in the browser’s site settings, or type the code below.' : e.message; });
+  };
+  const formStep = async (code) => {
+    let known = null;
+    try { if (navigator.onLine && !offline) known = await S.api.stallCode(code); } catch { /* no signal: check when it sends */ }
+    if (navigator.onLine && !offline && !known) {
+      fill(box, h('h2', {}, 'Not one of our stickers'), h('div', {}, `No sticker has the code ${code}. Check it is a Pahun sticker, or scan again.`), h('button', { class: 'btn', onclick: scanStep }, 'Scan again'));
+      return;
+    }
+    const f = (key, label, attrs = {}) => { const el = h('input', { class: 'input', ...attrs }); return [key, el, h('label', { class: 'f' }, label, el)]; };
+    const fields = [
+      f('name', 'Artisan’s name *', { autocomplete: 'off', autocapitalize: 'words', placeholder: 'Kamla Devi' }),
+      f('phone', 'Mobile number *', { type: 'tel', inputmode: 'tel', autocomplete: 'off', placeholder: '98765 43210' }),
+      f('craft', 'Craft', { autocapitalize: 'sentences', placeholder: 'Madhubani painting', list: 'craftlist' }),
+      f('stall', 'Stall number', { inputmode: 'numeric', placeholder: '42', value: known?.stall || '' }),
+      f('village', 'Village or town', { autocapitalize: 'words', placeholder: 'Ranti, Madhubani' }),
+      f('state', 'State', { autocapitalize: 'words', placeholder: 'Bihar', list: 'statelist' }),
+    ];
+    const el = Object.fromEntries(fields.map(([k, e]) => [k, e]));
+    let photo = null;
+    const preview = h('div', { class: 'photoprev' }, icon('users'));
+    const file = h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'hidden', onchange: act(async (e) => {
+      const fl = e.target.files?.[0]; if (!fl) return;
+      photo = await shrinkPhoto(fl);
+      fill(preview, h('img', { src: photo, alt: 'Artisan photo' }));
+    }) });
+    const err = h('div', { class: 'warn', role: 'alert' });
+    const submit = async (move = false) => {
+      err.textContent = '';
+      const v = Object.fromEntries(Object.entries(el).map(([k, e]) => [k, e.value.trim()]));
+      if (!v.name) { err.textContent = 'Add the artisan’s name'; return el.name.focus(); }
+      const digits = v.phone.replace(/\D/g, '').replace(/^0/, '').replace(/^91(?=\d{10}$)/, '');
+      if (!/^[6-9]\d{9}$/.test(digits)) { err.textContent = 'Add their 10-digit mobile number'; return el.phone.focus(); }
+      const item = { code, number: known?.number ?? null, ...v, phone: digits, photo, move };
+      try {
+        const r = await S.api.linkStall(item);
+        doneStep(r.number ?? item.number, r.artisan?.name || v.name, v.stall, false);
+      } catch (e) {
+        if (e.auth) throw e;
+        if (e.offline) { await queue.add(item); doneStep(item.number, v.name, v.stall, true); return; }
+        if (e.conflict) {
+          if (await confirmDialog('Move this sticker?', `${e.message} Move it to ${v.name}${v.stall ? ` at stall ${v.stall}` : ''}? Scans will then open ${v.name}’s page.`, 'Move sticker')) return submit(true);
+          return;
+        }
+        err.textContent = e.message;
+      }
+    };
+    fill(box,
+      h('h2', {}, '2. The artisan'),
+      h('div', { class: 'row card stickerid' }, h('b', {}, known ? `Sticker ${stickerNo(known.number)}` : `Sticker ${code}`), h('code', {}, code), h('div', { class: 'grow' }),
+        known?.artisan_id ? pill(`Now on ${known.artisan_name}${known.stall ? `, stall ${known.stall}` : ''}`, 'red') : known ? pill('Not linked yet', 'line') : pill('Will check when it sends', 'line')),
+      h('form', { class: 'stack', onsubmit: act(async (e) => { e.preventDefault(); await submit(); }) },
+        h('div', { class: 'row photorow' }, preview, h('div', { class: 'stack' }, h('button', { class: 'btn out', type: 'button', onclick: () => file.click() }, photo ? 'Take again' : 'Take their photo'), h('div', { class: 'small mute' }, 'Becomes their profile picture. Ask first.'))), file,
+        fields.map(([, , label]) => label),
+        h('datalist', { id: 'statelist' }, STATES.map((s) => h('option', { value: s }))),
+        h('datalist', { id: 'craftlist' }, CRAFT_HINTS.map((s) => h('option', { value: s }))),
+        h('div', { class: 'small mute' }, 'This makes their Pahun account with this mobile number. They sign in later with the code we text them. Their page shows at once; the verified badge comes after the usual checks.'),
+        err,
+        h('button', { class: 'btn big', type: 'submit' }, 'Link sticker'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: scanStep }, 'Scan a different sticker')));
+    el.name.focus();
+  };
+  const doneStep = (number, name, stall, saved) => {
+    fill(box, h('div', { class: 'card stack donecard' },
+      h('h2', {}, saved ? 'Saved on this phone' : 'Linked'),
+      h('div', {}, saved
+        ? `No signal right now. ${number ? `Sticker ${stickerNo(number)}` : 'The sticker'} will be linked to ${name} as soon as the signal comes back. Keep this page open.`
+        : `${number ? `Sticker ${stickerNo(number)}` : 'The sticker'} now opens ${name}’s page${stall ? ` (stall ${stall})` : ''}. Ask them to scan it with their own phone to see it work.`),
+      h('button', { class: 'btn big', onclick: scanStep }, 'Link the next sticker'),
+      h('button', { class: 'btn ghost', onclick: () => go('stickers') }, 'See all stickers')));
+  };
+  if (preset && CODE_RE.test(preset)) formStep(preset); else scanStep();
+  return shell('stickers', [
+    offline ? h('div', { class: 'banner' }, h('b', {}, 'No signal.'), 'Links you make now are saved on this phone and sent when the signal comes back.') : null,
+    h('div', { class: 'row' }, h('button', { class: 'btn ghost sm', onclick: () => go('stickers') }, icon('back'), 'QR stickers')),
+    queueCard(), box,
+  ]);
+}
+const STATES = ['Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Puducherry'];
+const CRAFT_HINTS = ['Madhubani painting', 'Blue pottery', 'Gond painting', 'Ajrakh block print', 'Dhokra metal craft', 'Pattachitra', 'Kalamkari', 'Chikankari', 'Phulkari', 'Bandhani', 'Banarasi weaving', 'Channapatna toys', 'Warli painting', 'Pashmina', 'Terracotta', 'Bamboo and cane', 'Wood carving', 'Brass and copper work', 'Jute craft', 'Kantha embroidery'];
+
 /* ---------- melas: the yearly list of craft fairs; staff keep next year's dates up to date ---------- */
 function melaDates(r) {
   if (!r.starts_on) return h('span', { class: 'warn' }, `Usually ${MONTHS[(r.usual_month || 1) - 1]} · add dates`);
@@ -922,12 +1115,14 @@ const BASE_TITLE = 'Pahun operations';
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { S.unseen = 0; document.title = BASE_TITLE; } });
 
 /* ---------- routing ---------- */
-const VIEWS = { dashboard: dashboardView, metrics: metricsView, users: usersView, partners: partnersView, agents: agentsView, orders: ordersView, bookings: bookingsView, classes: classesView, melas: melasView, meets: meetsView, titles: titlesView, requests: requestsView, inbox: inboxView, push: pushView, logs: logsView, reminders: remindersView, settings: settingsView };
+const VIEWS = { stickers: stickersView, link: () => linkView(), dashboard: dashboardView, metrics: metricsView, users: usersView, partners: partnersView, agents: agentsView, orders: ordersView, bookings: bookingsView, classes: classesView, melas: melasView, meets: meetsView, titles: titlesView, requests: requestsView, inbox: inboxView, push: pushView, logs: logsView, reminders: remindersView, settings: settingsView };
 async function route() {
   const hash = location.hash.slice(1) || 'dashboard';
   S.view = hash.split('-')[0];
   try {
+    if (stopScan && !hash.startsWith('link')) { stopScan(); stopScan = null; }   // leaving the scanner: camera off
     if (hash.startsWith('partner-')) render(partnerDetail(hash.slice(8)));
+    else if (hash.startsWith('link-')) render(linkView(hash.slice(5).toUpperCase()));
     else render((VIEWS[hash] || dashboardView)());
     if (!hash.startsWith('partner-')) window.scrollTo(0, 0);
   } catch (e) { if (e.auth) return start(); toast(e.message); }
@@ -937,7 +1132,11 @@ async function start() {
   fill(root, h('div', { class: 'login' }, h('div', { class: 'row mute' }, h('span', { class: 'spin' }), 'Opening…')));
   S.api = S.api || (await connect());
   let st;
-  try { st = await S.api.state(); } catch (e) { return render(signInView(e.message)); }
+  try { st = await S.api.state(); } catch (e) {
+    // No signal at the fairground: the link screen still works and saves links on this phone.
+    if (!navigator.onLine && location.hash.startsWith('#link')) { S.me = S.me || { name: '', email: '' }; S.view = 'link'; const c = location.hash.slice(6).toUpperCase(); return render(linkView(c, true)); }
+    return render(signInView(e.message));
+  }
   if (st.step === 'signin') return render(signInView());
   if (st.step === 'notadmin') return render(notAdminView(st.email));
   if (st.step === 'enroll') {
@@ -951,8 +1150,12 @@ async function start() {
   await checkPulse();
   route();
   // Every minute: new-activity check, then reload the page's numbers unless someone is typing.
-  S.timer = setInterval(async () => { await checkPulse(); if (!busy() && !location.hash.startsWith('#partner-')) route(); }, 60_000);
+  S.timer = setInterval(async () => { await checkPulse(); if (!busy() && !location.hash.startsWith('#partner-') && !location.hash.startsWith('#link')) route(); }, 60_000);
+  sendQueued(false);
 }
 window.addEventListener('hashchange', route);
+window.addEventListener('online', () => { if (location.hash.startsWith('#link') && !S.me?.email) start(); });
+// Keeps this page and its scanner on the phone, so it opens again with no signal (see sw.js).
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
 setTheme(localStorage.getItem('ops.theme') || 'light');
 start();
