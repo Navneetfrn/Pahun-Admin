@@ -451,7 +451,10 @@ async function rsvp({ req, me, parts }: Ctx) {
   if (!m || m.status !== 'open') return fail('Meet not found', 404);
   if (m.going >= m.seats) return fail('This meet is full', 409);
   const { error } = await db.from('city_meet_rsvps').upsert({ meet_id: id, user_id: me.id }, { ignoreDuplicates: true });
-  if (error) throw error;
+  if (error) {
+    if (error.hint === 'meet_full') return fail('This meet is full', 409); // the last seat went to someone else just now
+    throw error;
+  }
   return json({ going: true });
 }
 

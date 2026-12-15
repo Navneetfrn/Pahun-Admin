@@ -8,10 +8,10 @@
  *   details?: { [field]: string },               // answers for that partner type
  *   payout?: { method: 'UPI' | 'Bank', upi?, holder?, account?, ifsc? },
  *   docs?: { label, file: dataUrl }[],            // up to 4 photos or PDFs, 5 MB each, checked by content
- *   source?: 'app' | 'website', captcha?: string  // website forms must pass Cloudflare Turnstile
+ *   source?: 'app' | 'website', captcha?: string  // anyone not signed in must pass Cloudflare Turnstile
  * } -> { id, status: "pending" }
  *
- * Open like a sign-up form, with limits: 3 a day per phone, 10 a day per internet address,
+ * Open like a sign-up form, with a robot check for anyone not signed in, and limits: 3 a day per phone, 10 a day per internet address,
  * 5,000 a day for the whole project. If the person is signed in to the app, the application
  * is linked to their account, and approving an artisan puts their page live.
  */
@@ -38,7 +38,9 @@ Deno.serve(serve(async (req) => {
     const ip = clientIp(req);
     const me = await caller(req);
     const website = b.source === 'website' || !!req.headers.get('Origin');
-    if (website && !(await humanCheck(b.captcha, ip))) return fail('Please tick “I’m not a robot” and try again', 403);
+    // Everyone passes the robot check except a signed-in person (the sign-in is the check). Before,
+    // leaving out the Origin header skipped it (audit L2). The app doesn't send applications today.
+    if (!me && !(await humanCheck(b.captcha, ip))) return fail('Please tick “I’m not a robot” and try again', 403);
 
     const type = text(b.type, 20);
     const name = text(b.name, 100);

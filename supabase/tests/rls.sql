@@ -188,6 +188,10 @@ insert into city_meets (id, host_id, host_name, city, title, starts_at) values
   ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000a', 'Asha', 'Mumbai', 'Chai meet', now() + interval '20 hours');
 insert into city_meet_rsvps (meet_id, user_id) values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000a'), ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000c');
 select t.ok((select going from city_meets where id = '00000000-0000-0000-0000-0000000000f1') = 2, 'going counts itself');
+update city_meets set seats = 2 where id = '00000000-0000-0000-0000-0000000000f1';
+select t.ok(t.try('insert into city_meet_rsvps (meet_id, user_id) values (''00000000-0000-0000-0000-0000000000f1'', ''00000000-0000-0000-0000-00000000000b'')') <> 'ok', 'a full meet takes no more RSVPs');
+select t.ok(t.try('insert into city_meet_rsvps (meet_id, user_id) values (''00000000-0000-0000-0000-0000000000f1'', ''00000000-0000-0000-0000-00000000000a'') on conflict do nothing') = 'ok', 'a repeated RSVP to a full meet is not an error');
+update city_meets set seats = 30 where id = '00000000-0000-0000-0000-0000000000f1';
 set role anon;
 select t.ok((select count(*) from melas) >= 10, 'anyone can read the melas list');
 select t.ok(t.try('update melas set starts_on = null') = '42501', 'visitors cannot change mela dates');
