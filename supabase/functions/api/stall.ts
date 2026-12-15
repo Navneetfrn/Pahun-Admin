@@ -49,12 +49,14 @@ export async function stallLink(req: Request) {
 
     // 1. The account: an existing one with this phone, or a new artisan account.
     let created = false;
-    let { data: prof } = await db.from('profiles').select('id, role, name').eq('phone', phone).maybeSingle();
+    // Sign-in stores the number as 91XXXXXXXXXX; older rows may carry a '+'. Match either.
+  const byPhone = () => db.from('profiles').select('id, role, name').in('phone', [phone, `+${phone}`]).limit(1).maybeSingle();
+  let { data: prof } = await byPhone();
     if (!prof) {
       const { data: nu, error } = await db.auth.admin.createUser({ phone: `+${phone}`, phone_confirm: true, user_metadata: { role: 'artisan', name } });
       if (error && !/already|exists|registered/i.test(error.message)) throw error;
       if (nu?.user) created = true;
-      ({ data: prof } = await db.from('profiles').select('id, role, name').eq('phone', phone).maybeSingle());
+      ({ data: prof } = await byPhone());
       if (!prof && nu?.user) prof = { id: nu.user.id, role: 'artisan', name };
       if (!prof) return fail('Could not make the account. Try again.', 500);
     }
@@ -108,9 +110,13 @@ export async function stallLink(req: Request) {
       if (error) throw error;
     }
 
-    // 6. Link the sticker.
-    const { error } = await db.from('stall_codes').update({ artisan_id: id, stall, linked_at: new Date().toISOString(), linked_by: staff }).eq('code', code);
+    // 6. Link the sticker. Without "move", only if it is still free or already theirs, so two
+    // staff phones linking the same sticker at once can't both win.
+    let link = db.from('stall_codes').update({ artisan_id: id, stall, linked_at: new Date().toISOString(), linked_by: staff }).eq('code', code);
+    if (!b.move) link = link.or(`artisan_id.is.null,artisan_id.eq.${id}`);
+    const { data: won, error } = await link.select('code').maybeSingle();
     if (error) throw error;
+    if (!won) return json({ error: `Sticker #${number} was just linked to another artisan.`, linkedTo: null }, 409);
     return json({ code, number: sticker.number, artisan: { id, slug, name: page?.name ?? name }, created });
   } catch (e) {
     if (e instanceof SyntaxError) return fail('Send JSON');

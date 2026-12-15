@@ -46,8 +46,9 @@ begin
   perform pg_advisory_xact_lock(hashtext('stall_codes_make'));   -- two staff at once don't get the same numbers
   select coalesce(max(number), 0) into n from stall_codes;
   while made < p_count loop
-    c := array_to_string(array(select substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789', 1 + floor(random() * 31)::int, 1)
-                               from generate_series(1, 6)), '');
+    -- gen_random_uuid() draws from the system's secure random source (random() does not).
+    c := (select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789', 1 + get_byte(b, i) % 31, 1), '' order by i)
+          from (select uuid_send(gen_random_uuid()) as b) r, generate_series(0, 5) i);
     begin
       insert into stall_codes (code, number, batch, created_by) values (c, n + made + 1, left(trim(coalesce(p_batch, '')), 60), who);
       made := made + 1;
