@@ -92,7 +92,7 @@ revoke all on function public.stall_code_link(text, uuid, text) from public, ano
 grant execute on function public.stall_code_link(text, uuid, text) to authenticated;
 
 /* ---------- anyone: a visitor scans a sticker ---------- */
--- { status: 'linked', artisan: {...} } | { status: 'unused' } | { status: 'unknown' }.
+-- { status: 'linked', artisan: {...} } | { status: 'unused', number? } | { status: 'unknown' } (not a code at all).
 -- Counts the scan (a rough number for staff: which stalls get looked at). Only a public artisan
 -- page is ever returned; a hidden one reads as "joining soon".
 create or replace function public.stall_code_open(p_code text) returns jsonb
@@ -101,7 +101,9 @@ declare r stall_codes; a artisans;
 begin
   if p_code is null or upper(p_code) !~ '^[A-HJ-KM-NP-Z2-9]{6}$' then return jsonb_build_object('status', 'unknown'); end if;
   update stall_codes set scans = scans + 1, last_scan_at = now() where code = upper(p_code) returning * into r;
-  if not found then return jsonb_build_object('status', 'unknown'); end if;
+  -- A well-formed code that was never printed reads like an unlinked sticker, so guessing codes
+  -- can't find the free ones to claim.
+  if not found then return jsonb_build_object('status', 'unused'); end if;
   if r.artisan_id is not null then
     select * into a from artisans where id = r.artisan_id and visible;
   end if;

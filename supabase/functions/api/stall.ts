@@ -143,6 +143,8 @@ export async function stallClaim(req: Request, me: { id: string }, b: Record<str
   const { data: prof } = await db.from('profiles').select('id, role, name, phone, state').eq('id', me.id).maybeSingle();
   if (!prof || prof.role !== 'artisan') return fail('Only artisan accounts can link a stall sticker.', 403);
   if (!prof.name?.trim()) return fail('Add your name to your profile first.');
+  // A sticker puts a page live before staff review it, so only accounts with a verified mobile number.
+  if (!prof.phone) return fail('Sign in with your mobile number to link a stall sticker.', 403);
   const { data: apps } = await db.from('partners').select('id, status').eq('user_id', me.id).eq('type', 'artisan').limit(1);
   if (apps?.[0] && ['rejected', 'suspended'].includes(apps[0].status)) return fail('Your Pahun page is paused. Please talk to the Pahun team.', 403);
   if (!sticker.artisan_id) {
@@ -151,17 +153,27 @@ export async function stallClaim(req: Request, me: { id: string }, b: Record<str
   }
 
   const craft = text(b.craft, 60) || null, village = text(b.village, 80) || null, state = text(b.state, 60) || prof.state || null, stall = text(b.stall, 20) || null;
+  // 1. The page row must exist before the sticker can point at it; a new one starts hidden.
   const { data: page } = await db.from('artisans').select('id, slug, name, craft, village, state').eq('id', me.id).maybeSingle();
   let slug = page?.slug as string | undefined;
   if (!page) {
     slug = slugify(prof.name);
     const { data: taken } = await db.from('artisans').select('id').eq('slug', slug).maybeSingle();
     if (taken) slug = `${slug}-${me.id.slice(0, 4)}`;
-    const { error } = await db.from('artisans').insert({ id: me.id, slug, name: prof.name.trim().slice(0, 80), craft, village, state, visible: true });
+    const { error } = await db.from('artisans').insert({ id: me.id, slug, name: prof.name.trim().slice(0, 80), craft, village, state, visible: false });
     if (error) throw error;
-  } else {
-    await db.from('artisans').update({ visible: true, craft: page.craft ?? craft, village: page.village ?? village, state: page.state ?? state }).eq('id', me.id);
   }
+  // 2. Take the sticker, only if still free (or already theirs): two phones scanning the same
+  // sticker can't both win, and the one that loses changes nothing else.
+  const { data: won, error } = await db.from('stall_codes')
+    .update({ artisan_id: me.id, stall: stall ?? undefined, linked_at: new Date().toISOString(), linked_by: 'artisan (in the app)' })
+    .eq('code', code).or(`artisan_id.is.null,artisan_id.eq.${me.id}`).select('number').maybeSingle();
+  if (error) throw error;
+  if (!won) return fail(`Sticker #${number} was just linked to someone else. Ask the Pahun team.`, 409);
+  // 3. Now the page goes live, and a partner application is made for the usual checks.
+  await db.from('artisans').update({
+    visible: true, craft: page?.craft ?? craft, village: page?.village ?? village, state: page?.state ?? state,
+  }).eq('id', me.id);
   if (!apps?.length) {
     const { error } = await db.from('partners').insert({
       type: 'artisan', status: 'pending', source: 'app', user_id: me.id, name: prof.name.trim(), phone: prof.phone, state,
@@ -170,11 +182,5 @@ export async function stallClaim(req: Request, me: { id: string }, b: Record<str
     });
     if (error) throw error;
   }
-  // Only if still free (or already theirs): two phones scanning the same sticker can't both win.
-  const { data: won, error } = await db.from('stall_codes')
-    .update({ artisan_id: me.id, stall: stall ?? undefined, linked_at: new Date().toISOString(), linked_by: 'artisan (in the app)' })
-    .eq('code', code).or(`artisan_id.is.null,artisan_id.eq.${me.id}`).select('number').maybeSingle();
-  if (error) throw error;
-  if (!won) return fail(`Sticker #${number} was just linked to someone else. Ask the Pahun team.`, 409);
   return json({ code, number: sticker.number, artisan: { id: me.id, slug, name: page?.name ?? prof.name } });
 }

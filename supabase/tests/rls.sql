@@ -333,7 +333,8 @@ select t.ok(public.stall_code_open(:'q1') #>> '{artisan,slug}' = 'bina', 'a link
 select t.ok(public.stall_code_open(:'q1')::text not like '%9190%', 'no phone number in a scan');
 select t.ok(public.stall_code_open(:'q2') ->> 'status' = 'unused', 'a sticker on a hidden page reads as joining soon');
 select t.ok(public.stall_code_open(lower(:'q3')) ->> 'status' = 'unused', 'an unlinked sticker reads as joining soon');
-select t.ok(public.stall_code_open('ZZZZZ2') ->> 'status' = 'unknown' and public.stall_code_open('x''; drop') ->> 'status' = 'unknown', 'an unknown code goes nowhere');
+select t.ok(public.stall_code_open('ZZZZZ2') = '{"status": "unused"}'::jsonb, 'a code never printed looks like any unlinked sticker (no guessing free ones)');
+select t.ok(public.stall_code_open('x''; drop') ->> 'status' = 'unknown', 'something that is not a code goes nowhere');
 select t.ok(t.try('select public.stall_code_unlink(''ABCDEF'')') = '42501', 'public cannot unlink a sticker');
 reset role;
 select t.ok((select scans from stall_codes where batch = 'rls-test' order by number limit 1) = 2, 'scans are counted');
