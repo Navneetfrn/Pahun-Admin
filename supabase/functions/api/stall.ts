@@ -117,3 +117,58 @@ export async function stallLink(req: Request) {
     return serverError('stall-link', e);
   }
 }
+
+/**
+ * POST /stall/claim  { code, stall?, craft?, village?, state? }  a signed-in artisan scans the
+ * sticker on their own stall with the app and it becomes theirs. For melas with many helpers
+ * signing artisans up, so staff don't have to link each one. Only a sticker nobody has yet; one
+ * sticker per artisan (staff can move or add more from the ops page). Makes the artisan's page
+ * public and a partner application for the usual checks, like a staff link does.
+ */
+export async function stallClaim(req: Request, me: { id: string }, b: Record<string, unknown>) {
+  const code = text(b.code, 8).toUpperCase();
+  if (!CODE.test(code)) return fail('That isn’t a Pahun sticker. Scan the QR code on your Pahun board.');
+  if (!(await takeDailySlot(db, me.id, 'stall-claim', LIMITS.stallClaimsPerArtisan))) return fail('Too many tries today. Ask the Pahun team at the mela.', 429);
+  const { data: sticker } = await db.from('stall_codes').select('code, number, batch, artisan_id').eq('code', code).maybeSingle();
+  if (!sticker) return fail('That isn’t a Pahun sticker. Scan the QR code on your Pahun board.', 404);
+  const number = String(sticker.number).padStart(3, '0');
+  if (sticker.artisan_id && sticker.artisan_id !== me.id) return fail(`Sticker #${number} already belongs to another artisan. Ask the Pahun team for a new one.`, 409);
+
+  const { data: prof } = await db.from('profiles').select('id, role, name, phone, state').eq('id', me.id).maybeSingle();
+  if (!prof || prof.role !== 'artisan') return fail('Only artisan accounts can link a stall sticker.', 403);
+  if (!prof.name?.trim()) return fail('Add your name to your profile first.');
+  const { data: apps } = await db.from('partners').select('id, status').eq('user_id', me.id).eq('type', 'artisan').limit(1);
+  if (apps?.[0] && ['rejected', 'suspended'].includes(apps[0].status)) return fail('Your Pahun page is paused. Please talk to the Pahun team.', 403);
+  if (!sticker.artisan_id) {
+    const { count } = await db.from('stall_codes').select('code', { count: 'exact', head: true }).eq('artisan_id', me.id);
+    if ((count ?? 0) > 0) return fail('You already have a Pahun sticker. Ask the Pahun team if you need another one.', 409);
+  }
+
+  const craft = text(b.craft, 60) || null, village = text(b.village, 80) || null, state = text(b.state, 60) || prof.state || null, stall = text(b.stall, 20) || null;
+  const { data: page } = await db.from('artisans').select('id, slug, name, craft, village, state').eq('id', me.id).maybeSingle();
+  let slug = page?.slug as string | undefined;
+  if (!page) {
+    slug = slugify(prof.name);
+    const { data: taken } = await db.from('artisans').select('id').eq('slug', slug).maybeSingle();
+    if (taken) slug = `${slug}-${me.id.slice(0, 4)}`;
+    const { error } = await db.from('artisans').insert({ id: me.id, slug, name: prof.name.trim().slice(0, 80), craft, village, state, visible: true });
+    if (error) throw error;
+  } else {
+    await db.from('artisans').update({ visible: true, craft: page.craft ?? craft, village: page.village ?? village, state: page.state ?? state }).eq('id', me.id);
+  }
+  if (!apps?.length) {
+    const { error } = await db.from('partners').insert({
+      type: 'artisan', status: 'pending', source: 'app', user_id: me.id, name: prof.name.trim(), phone: prof.phone, state,
+      details: { craft: craft ?? '', village: village ?? '', stall: stall ?? '', sticker: number },
+      staff_note: `Linked QR sticker #${number} themselves in the app${sticker.batch ? ` (${sticker.batch})` : ''}.`,
+    });
+    if (error) throw error;
+  }
+  // Only if still free (or already theirs): two phones scanning the same sticker can't both win.
+  const { data: won, error } = await db.from('stall_codes')
+    .update({ artisan_id: me.id, stall: stall ?? undefined, linked_at: new Date().toISOString(), linked_by: 'artisan (in the app)' })
+    .eq('code', code).or(`artisan_id.is.null,artisan_id.eq.${me.id}`).select('number').maybeSingle();
+  if (error) throw error;
+  if (!won) return fail(`Sticker #${number} was just linked to someone else. Ask the Pahun team.`, 409);
+  return json({ code, number: sticker.number, artisan: { id: me.id, slug, name: page?.name ?? prof.name } });
+}

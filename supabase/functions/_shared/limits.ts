@@ -33,5 +33,6 @@ export const LIMITS = {
   checkoutsPerPatron: 30,
   notifyFollowersHours: 12,
   campaignSendsPerDay: 3,
-  stallLinksPerStaff: 300,                      // QR stickers one staff member can link a day at a mela
+  stallLinksPerStaff: 300,
+  stallClaimsPerArtisan: 10,                    // tries an artisan gets to link their own sticker a day                      // QR stickers one staff member can link a day at a mela
 } as const;

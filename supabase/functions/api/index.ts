@@ -35,6 +35,7 @@
  *   GET    /artisan/support          words of support about me, waiting and shown
  *   POST   /artisan/support/:id      { action: 'show' | 'hide' }  the artisan decides what shows on their page
  *   DELETE /me                       delete the account (needs a sign-in in the last 10 minutes)
+ *   POST   /stall/claim              { code, stall?, craft?, village?, state? }  an artisan links the stall sticker they scanned to their own page
  *   POST   /ops/stall-link           staff only: link a pre-printed QR sticker to an artisan, making their account (see stall.ts)
  */
 import { caller, service, type Caller } from '../_shared/auth.ts';
@@ -45,7 +46,7 @@ import { confirmCheckout } from '../_shared/orders.ts';
 import { pushToUser } from '../_shared/push.ts';
 import { checkoutSignatureOk, createHeldOrder, keyId, paymentsOn, releaseHeld } from '../_shared/razorpay.ts';
 import { shipOrder, trackAwb, type Address } from '../_shared/shiprocket.ts';
-import { stallLink } from './stall.ts';
+import { stallClaim, stallLink } from './stall.ts';
 
 const db = service();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -685,6 +686,7 @@ Deno.serve(serve(async (req) => {
       case 'GET /artisan/support': return await supportAboutMe(ctx);
       case 'POST /artisan/support/:id': return await decideSupport(ctx);
       case 'DELETE /me': return await deleteMe(ctx);
+      case 'POST /stall/claim': return await stallClaim(req, me, body);
       default: return fail('Not found', 404);
     }
   } catch (e) {
