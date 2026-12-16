@@ -62,7 +62,7 @@ language sql stable security definer set search_path = public as $$
     'notes', (select count(*) from t),
     'artisans', (select count(distinct artisan_id) from t),
     'latest', coalesce((select jsonb_agg(x order by x.at desc) from (
-      select t.id, a.name as artisan, a.slug, a.avatar, t.note, t.created_at as at
+      select t.id, a.name as artisan, a.id as "artisanId", a.slug, a.avatar, t.note, t.created_at as at
       from t join artisans a on a.id = t.artisan_id
       order by t.created_at desc limit 50) x), '[]'::jsonb))
 $$;
