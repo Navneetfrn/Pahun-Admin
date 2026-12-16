@@ -35,4 +35,6 @@ export const LIMITS = {
   campaignSendsPerDay: 3,
   stallLinksPerStaff: 300,                      // QR stickers one staff member can link a day at a mela
   stallClaimsPerArtisan: 10,                    // tries an artisan gets to link their own sticker a day
+  reportsPerUser: 20,                           // reports one person can send a day
+  blocksPerUser: 50,                            // people one person can block a day
 } as const;

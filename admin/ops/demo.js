@@ -209,7 +209,11 @@ export function makeDemo() {
   const referrals = Array.from({ length: 7 }, (_, i) => ({ id: uid(), created_at: new Date(t0 - int(0, 60) * DAY).toISOString(), patron_id: null, patron_name: name(), name: name(), craft: pick(['Kantha embroidery', 'Dhokra metal casting', 'Blue pottery', 'Pattachitra', 'Chikankari']), village: pick(['Shantiniketan', 'Bastar', 'Jaipur', 'Raghurajpur', 'Lucknow']), status: ['invited', 'invited', 'signed_up', 'verified', 'first_sale', 'expired', 'rejected'][i], expires_at: new Date(t0 + int(5, 80) * DAY).toISOString() }));
   const pointRules = [['follow', 10, 10], ['share', 5, 10], ['click', 2, 100], ['signup', 50, 10], ['purchase', 100, null], ['watch', 3, 20], ['lesson', 15, 5], ['event', 50, 2], ['invite_signup', 100, null], ['artisan_verified', 400, null], ['artisan_first_sale', 500, null], ['thanks_received', 25, null], ['support_message', 20, 3]]
     .map(([kind, points, daily_cap]) => ({ kind, points, daily_cap, about: '' }));
-  return { users, activity, partners, events, orders, commissions, bookings, requests, classRequests, melas, cityMeets, invites, contacts, nps, errors, monthly, templates, sends, reminders, audit, settings, heldWords, referrals, pointRules };
+  const reports = [
+    { id: 'rp1', created_at: '2026-12-15T09:12:00Z', reporter: 'u1', reporter_name: 'Maya Iyer', kind: 'support', target_id: 'w9', target_user: 'u7', target_name: 'Arjun S.', reason: 'spam', note: 'Asks people to pay on another site', status: 'open' },
+    { id: 'rp2', created_at: '2026-12-16T06:40:00Z', reporter: 'a3', reporter_name: 'Ananya Devi', kind: 'user', target_id: 'u8', target_user: 'u8', target_name: 'R. Kumar', reason: 'abuse', note: '', status: 'open' },
+  ];
+  return { users, activity, partners, events, orders, commissions, bookings, requests, classRequests, melas, cityMeets, invites, contacts, nps, errors, monthly, templates, sends, reminders, audit, settings, heldWords, referrals, pointRules, reports };
 }
 
 /* ---------- the same numbers the database functions return, computed from the demo data ---------- */

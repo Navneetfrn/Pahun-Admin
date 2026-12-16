@@ -6,6 +6,7 @@
  *   - a payment arrived but the order was not confirmed, or the daily payment check didn't run
  *   - notifications are stuck in the queue for 2+ hours
  *   - database connections pass 70%, 3+ queries run over a minute, or the disk passes 70%
+ *   - a report about a person or content has waited more than a day
  *   - an owner reminder is due (a date, or a number of users: "move to the Small server at 40,000")
  * Each problem is emailed once, then quiet for 6 hours.
  *
@@ -54,6 +55,9 @@ Deno.serve(async (req) => {
     const { data: h, error } = await db.rpc('health_snapshot');
     if (error) throw error;
     const problems: Problem[] = [];
+    // Google expects reports about people and content to be looked at quickly.
+    const { count: oldReports } = await db.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open').lt('created_at', new Date(Date.now() - 86_400_000).toISOString());
+    if (oldReports) problems.push({ key: 'reports:open', subject: `${oldReports} report${oldReports === 1 ? '' : 's'} waiting over a day`, lines: ['People reported an artisan, a work or a message and nobody has looked yet.', 'Admin panel > Patron titles > Reports.'] });
     for (const page of PAGES) {
       const bad = await pageOpens(page);
       if (bad) problems.push({ key: `page:${page}`, subject: 'a website is down', lines: [`${page} ${bad}.`, 'Check the hosting (GoDaddy for pahun.in, GitHub Pages for admin). docs/breach-plan.md has the steps to roll back a bad update.'] });
