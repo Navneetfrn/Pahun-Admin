@@ -23,5 +23,7 @@ verify_jwt = false
 verify_jwt = false
 [functions.jobs]          # pg_cron only (x-cron-token)
 verify_jwt = false
+[functions.updates]       # phones: GET for live updates; PUT only from GitHub Actions (OIDC checked)
+verify_jwt = false
 [functions.sms-hook]      # Supabase Auth hook; Standard Webhooks signature checked
 verify_jwt = false

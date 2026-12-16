@@ -126,9 +126,11 @@ async function followers({ me, q }: Ctx) {
   const { data: names } = await db.from('profiles').select('id, name').in('id', data.map((r) => r.patron_id));
   const nameOf = new Map((names ?? []).map((n) => [n.id, n.name]));
   const { data: count } = await db.from('artisans').select('followers').eq('id', a.id).single();
+  const { data: blocked } = await db.from('blocks').select('blocked').eq('blocker', a.id).in('blocked', data.map((r) => r.patron_id));
+  const hide = new Set((blocked ?? []).map((b) => b.blocked));
   return json({
     count: count?.followers ?? 0,
-    followers: data.map((r) => ({ id: r.patron_id, name: nameOf.get(r.patron_id) || 'A patron', since: r.created_at })),
+    followers: data.filter((r) => !hide.has(r.patron_id)).map((r) => ({ id: r.patron_id, name: nameOf.get(r.patron_id) || 'A patron', since: r.created_at })),
     next: data.length === PAGE ? data[data.length - 1].created_at : null,
   });
 }
@@ -175,6 +177,7 @@ async function newAsk({ me, parts, body }: Ctx) {
   const kind = String(body.kind);
   if (!['message', 'call', 'meet', 'visit'].includes(kind)) return fail('Unknown request type');
   if (kind === 'visit' && body.stay && !a.hosts) return fail('This artisan does not host stays yet');
+  if (await blockedBy(id, me.id)) return fail('This artisan isn’t taking requests from you.', 403);
   if (!(await takeDailySlot(db, me.id, 'ask', LIMITS.asksPerPatron))) return fail('You have sent many requests today. Try again tomorrow.', 429);
   const t = text(body.text, 1000);
   const { data, error } = await db.from('asks').insert({ patron_id: me.id, artisan_id: id, kind, text: t, when_text: text(body.when, 60) || null, stay: !!body.stay }).select('id').single();
@@ -188,7 +191,10 @@ async function myAsks({ me, q }: Ctx) {
   if (q.get('after')) s = s.lt('created_at', text(q.get('after'), 40));
   const { data, error } = await s;
   if (error) throw error;
-  return json({ asks: data, next: data.length === PAGE ? data[data.length - 1].created_at : null });
+  const others = [...new Set(data.map((r) => (r.patron_id === me.id ? r.artisan_id : r.patron_id)))];
+  const { data: blocked } = others.length ? await db.from('blocks').select('blocked').eq('blocker', me.id).in('blocked', others) : { data: [] };
+  const hide = new Set((blocked ?? []).map((b) => b.blocked));
+  return json({ asks: data.filter((r) => !hide.has(r.patron_id === me.id ? r.artisan_id : r.patron_id)), next: data.length === PAGE ? data[data.length - 1].created_at : null });
 }
 async function answerAsk({ me, parts, body }: Ctx) {
   const id = parts[1];
@@ -552,6 +558,7 @@ async function sendThanks({ me, body }: Ctx) {
     db.from('orders').select('id').eq('patron_uid', patron).eq('artisan_uid', a.id).limit(1),
   ]);
   if (!f && !o?.length) return fail('You can thank people who follow you or bought from you', 403);
+  if (await blockedBy(patron, a.id)) return fail('This patron isn’t taking notes from you.', 403);
   if (!(await takeDailySlot(db, `${a.id}:${patron}`, 'thank-note', 1))) return fail('You have thanked them today already', 429);
   if (!(await takeDailySlot(db, a.id, 'thank-notes', LIMITS.thanksPerArtisan))) return fail('That’s a lot of thank-you notes today. Try again tomorrow.', 429);
   const note = text(body.note, 120);
@@ -586,6 +593,7 @@ async function writeSupport({ me, parts, body }: Ctx) {
     db.from('orders').select('id').eq('patron_uid', me.id).eq('artisan_uid', id).neq('status', 'awaiting_payment').limit(1),
   ]);
   if (!f && !o?.length) return fail('You can write once you have followed them for a week or bought from them', 403);
+  if (await blockedBy(id, me.id)) return fail('This artisan isn’t taking words of support from you.', 403);
   if (!(await takeDailySlot(db, me.id, 'support-write', LIMITS.supportWritesPerDay))) return fail('You have written a lot today. Try again tomorrow.', 429);
   const hold = HOLD.find(([re]) => re.test(words));
   const status = hold ? 'held' : 'pending';
@@ -658,12 +666,74 @@ async function deleteMe({ me }: Ctx) {
   return json({ ok: true });
 }
 
+/* ---------- report and block ---------- */
+/** True when `blocker` has blocked `blocked`. */
+async function blockedBy(blocker: string, blocked: string) {
+  const { data } = await db.from('blocks').select('blocker').eq('blocker', blocker).eq('blocked', blocked).maybeSingle();
+  return !!data;
+}
+const REPORT_KINDS = ['artisan', 'work', 'support', 'thanks', 'ask', 'user'] as const;
+const REPORT_REASONS = ['spam', 'abuse', 'inappropriate', 'fake', 'other'] as const;
+/** Who a reported thing belongs to, looked up here so the app can't point a report at someone else. */
+async function ownerOf(kind: string, id: string): Promise<string | null> {
+  if (!UUID.test(id) && kind !== 'artisan') return null;
+  const one = async (table: string, col: string, key = 'id') => (await db.from(table).select(col).eq(key, id).maybeSingle()).data as Record<string, string> | null;
+  switch (kind) {
+    case 'artisan': return (await db.from('artisans').select('id').eq(UUID.test(id) ? 'id' : 'slug', id).maybeSingle()).data?.id ?? null;
+    case 'user': return (await one('profiles', 'id'))?.id ?? null;
+    case 'work': return (await one('works', 'artisan_id'))?.artisan_id ?? null;
+    case 'support': return (await one('support_messages', 'patron_id'))?.patron_id ?? null;
+    case 'thanks': return (await one('thank_notes', 'artisan_id'))?.artisan_id ?? null;
+    case 'ask': return (await one('asks', 'patron_id'))?.patron_id ?? null;
+  }
+  return null;
+}
+async function report({ me, body }: Ctx) {
+  const kind = String(body.kind);
+  const reason = String(body.reason);
+  const id = text(body.id, 80);
+  if (!(REPORT_KINDS as readonly string[]).includes(kind)) return fail('Unknown thing to report');
+  if (!(REPORT_REASONS as readonly string[]).includes(reason)) return fail('Pick a reason');
+  if (!id) return fail('Nothing to report');
+  const owner = await ownerOf(kind, id);
+  if (!owner) return fail('Not found', 404);
+  if (owner === me.id) return fail('That is yours');
+  if (!(await takeDailySlot(db, me.id, 'report', LIMITS.reportsPerUser))) return fail('You have sent many reports today. Our team is looking at them.', 429);
+  const { error } = await db.from('reports').upsert(
+    { reporter: me.id, kind, target_id: id, target_user: owner, reason, note: text(body.note, 500), status: 'open' },
+    { onConflict: 'reporter,kind,target_id' });
+  if (error) throw error;
+  return json({ ok: true }, 201);
+}
+async function block({ me, parts, req }: Ctx) {
+  const id = parts[1];
+  if (!UUID.test(id) || id === me.id) return fail('Person not found', 404);
+  if (req.method === 'DELETE') {
+    const { error } = await db.from('blocks').delete().eq('blocker', me.id).eq('blocked', id);
+    if (error) throw error;
+    return json({ ok: true });
+  }
+  const { data: p } = await db.from('profiles').select('id').eq('id', id).maybeSingle();
+  if (!p) return fail('Person not found', 404);
+  if (!(await takeDailySlot(db, me.id, 'block', LIMITS.blocksPerUser))) return fail('Try again tomorrow.', 429);
+  const { error } = await db.from('blocks').upsert({ blocker: me.id, blocked: id }, { onConflict: 'blocker,blocked', ignoreDuplicates: true });
+  if (error) throw error;
+  return json({ ok: true }, 201);
+}
+async function myBlocks({ me }: Ctx) {
+  const { data, error } = await db.from('blocks').select('blocked, created_at').eq('blocker', me.id).order('created_at', { ascending: false }).limit(500);
+  if (error) throw error;
+  const { data: names } = await db.from('profiles').select('id, name').in('id', data.map((r) => r.blocked));
+  const nameOf = new Map((names ?? []).map((n) => [n.id, n.name]));
+  return json({ blocks: data.map((r) => ({ id: r.blocked, name: nameOf.get(r.blocked) || 'Someone', since: r.created_at })) });
+}
+
 /* ---------- router ---------- */
 /** "/artisans/<id>/follow" -> "/artisans/:id/follow": the one variable part of each route. */
 function routeOf(p: string[]) {
   const q = [...p];
   if ((q[0] === 'artisans' || q[0] === 'orders' || q[0] === 'shipments') && q.length === 3) q[1] = ':id';
-  if ((q[0] === 'connections' || q[0] === 'asks') && q.length === 2) q[1] = ':id';
+  if ((q[0] === 'connections' || q[0] === 'asks' || q[0] === 'blocks') && q.length === 2) q[1] = ':id';
   if (q[0] === 'meets' && q.length === 3) q[1] = ':id';
   if (q[0] === 'artisan' && q[1] === 'orders' && q.length === 4) q[2] = ':id';
   if (q[0] === 'artisan' && q[1] === 'support' && q.length === 3) q[2] = ':id';
@@ -723,6 +793,9 @@ Deno.serve(serve(async (req) => {
       case 'POST /artisans/:id/support': return await writeSupport(ctx);
       case 'GET /artisan/support': return await supportAboutMe(ctx);
       case 'POST /artisan/support/:id': return await decideSupport(ctx);
+      case 'POST /reports': return await report(ctx);
+      case 'POST /blocks/:id': case 'DELETE /blocks/:id': return await block(ctx);
+      case 'GET /me/blocks': return await myBlocks(ctx);
       case 'DELETE /me': return await deleteMe(ctx);
       case 'POST /stall/claim': return await stallClaim(req, me, body);
       default: return fail('Not found', 404);

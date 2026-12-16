@@ -112,7 +112,7 @@ jobs:
 
       - name: Deploy the Edge Functions
         run: |
-          for f in ai submit apply collect push api razorpay-webhook shiprocket-webhook push-worker health-watch jobs sms-hook; do
+          for f in ai submit apply collect push api razorpay-webhook shiprocket-webhook push-worker health-watch jobs sms-hook updates; do
             supabase functions deploy "$f" --remote="$REF" --no-verify-jwt --use-api --yes
           done
 

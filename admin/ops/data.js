@@ -121,6 +121,14 @@ async function live({ supabaseUrl, supabaseAnonKey }) {
       return rows.map((r) => ({ ...r, artisan_name: an.get(r.artisan_id) || '', patron_name: pn.get(r.patron_id) || '' }));
     },
     setWords: (id, status) => patch('support_messages', id, { status, updated_at: new Date().toISOString() }),
+    reports: async () => {
+      const rows = await sb.from('reports').select('id, created_at, reporter, kind, target_id, target_user, reason, note, status').eq('status', 'open').order('created_at').limit(500).then(must);
+      const ids = [...new Set(rows.flatMap((r) => [r.reporter, r.target_user]).filter(Boolean))];
+      const ps = ids.length ? await sb.from('app_users').select('id, name').in('id', ids).then(must) : [];
+      const pn = new Map(ps.map((p) => [p.id, p.name]));
+      return rows.map((r) => ({ ...r, reporter_name: pn.get(r.reporter) || '', target_name: pn.get(r.target_user) || '' }));
+    },
+    setReport: (id, status) => patch('reports', id, { status, handled_by: session.user.email, handled_at: new Date().toISOString() }),
     referrals: async () => {
       const rows = await sb.from('artisan_referrals').select('id, patron_id, name, craft, village, status, created_at, expires_at').order('created_at', { ascending: false }).limit(500).then(must);
       const ps = rows.length ? await sb.from('app_users').select('id, name').in('id', [...new Set(rows.map((r) => r.patron_id))]).then(must) : [];
@@ -297,6 +305,8 @@ function demo() {
     contacts: () => later([...D.contacts].sort((a, b) => b.created_at.localeCompare(a.created_at))),
     heldWords: () => later(D.heldWords.filter((r) => r.status === 'held')),
     setWords: (id, status) => update('support_messages', D.heldWords, id, { status }),
+    reports: () => later(D.reports.filter((r) => r.status === 'open')),
+    setReport: (id, status) => update('reports', D.reports, id, { status, handled_by: me, handled_at: new Date().toISOString() }),
     referrals: () => later([...D.referrals].sort((a, b) => b.created_at.localeCompare(a.created_at))),
     stallCodes: () => later([...stalls()].sort((a, b) => b.number - a.number)),
     stallCode: (code) => later(stalls().find((r) => r.code === code) || null),
