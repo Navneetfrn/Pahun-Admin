@@ -58,6 +58,9 @@ Deno.serve(async (req) => {
     // Google expects reports about people and content to be looked at quickly.
     const { count: oldReports } = await db.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open').lt('created_at', new Date(Date.now() - 86_400_000).toISOString());
     if (oldReports) problems.push({ key: 'reports:open', subject: `${oldReports} report${oldReports === 1 ? '' : 's'} waiting over a day`, lines: ['People reported an artisan, a work or a message and nobody has looked yet.', 'Admin panel > Patron titles > Reports.'] });
+    // Privacy requests (DPDP): warn 5 days before the due date, so none goes late.
+    const { count: duePrivacy } = await db.from('privacy_requests').select('id', { count: 'exact', head: true }).eq('status', 'open').lt('due_at', new Date(Date.now() + 5 * 86_400_000).toISOString());
+    if (duePrivacy) problems.push({ key: 'privacy:due', subject: `${duePrivacy} privacy request${duePrivacy === 1 ? '' : 's'} due within 5 days`, lines: ['Someone asked to correct or erase their data, named a nominee or complained.', 'Admin panel > Inbox > Privacy requests.'] });
     for (const page of PAGES) {
       const bad = await pageOpens(page);
       if (bad) problems.push({ key: `page:${page}`, subject: 'a website is down', lines: [`${page} ${bad}.`, 'Check the hosting (GoDaddy for pahun.in, GitHub Pages for admin). docs/breach-plan.md has the steps to roll back a bad update.'] });

@@ -37,7 +37,7 @@ export const switchedOff = (route: string, features: Record<string, boolean>) =>
 export const RETRY_SAFE = new Set([
   'POST /orders', 'POST /artisans/:id/asks', 'POST /artisans/:id/support', 'POST /artisan/thanks',
   'POST /artisan/notify-followers', 'POST /meets', 'POST /invites', 'POST /referrals', 'POST /reports',
-  'POST /classes/request', 'POST /share-links',
+  'POST /classes/request', 'POST /share-links', 'POST /me/privacy',
 ]);
 
 /** "/api/v1/artisans" and "/api/artisans" both mean the same route: v1 is the current version. */

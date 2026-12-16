@@ -37,4 +37,6 @@ export const LIMITS = {
   stallClaimsPerArtisan: 10,                    // tries an artisan gets to link their own sticker a day
   reportsPerUser: 20,                           // reports one person can send a day
   blocksPerUser: 50,                            // people one person can block a day
+  exportsPerUser: 3,                            // "Download my data" a day
+  privacyRequestsPerUser: 5,                    // privacy requests (correct, erase, nominate...) a day
 } as const;

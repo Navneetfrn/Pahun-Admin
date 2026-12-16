@@ -360,6 +360,24 @@ select t.ok((public.stall_code_unlink((select code from stall_codes where batch 
 reset role;
 delete from stall_codes where batch = 'rls-test';
 
+/* ---------- privacy requests (DPDP) ---------- */
+insert into privacy_requests (user_id, kind, note) values ('00000000-0000-0000-0000-00000000000a', 'access', 'rls-test');
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000a","aal":"aal1"}';
+set role authenticated;
+select t.ok((select count(*) from privacy_requests where note = 'rls-test') = 1, 'a person sees their own privacy request');
+select t.ok(t.try($$insert into privacy_requests (user_id, kind) values ('00000000-0000-0000-0000-00000000000a', 'erase')$$) <> 'ok', 'a person cannot write privacy requests directly (only the api does)');
+select t.ok(t.try($$update privacy_requests set status = 'done' where note = 'rls-test'$$) = 'ok' and (select status from privacy_requests where note = 'rls-test') = 'open', 'a person cannot mark their own request done');
+reset role;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000c","aal":"aal1"}';
+set role authenticated;
+select t.ok((select count(*) from privacy_requests where note = 'rls-test') = 0, 'nobody else sees a privacy request');
+reset role;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000005f","email":"staff@pahun.in","aal":"aal2"}';
+set role authenticated;
+select t.ok((select count(*) from privacy_requests where note = 'rls-test') = 1, 'staff with the 2-step code see privacy requests');
+reset role;
+delete from privacy_requests where note = 'rls-test';
+
 /* ---------- limits ---------- */
 select t.ok(public.take_daily_slot('919000000001', 'sms-test', 2) and public.take_daily_slot('919000000001', 'sms-test', 2)
   and not public.take_daily_slot('919000000001', 'sms-test', 2), 'daily limit stops the third code');

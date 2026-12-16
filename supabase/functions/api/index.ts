@@ -35,6 +35,7 @@
  *   GET    /artisan/support          words of support about me, waiting and shown
  *   POST   /artisan/support/:id      { action: 'show' | 'hide' }  the artisan decides what shows on their page
  *   DELETE /me                       delete the account (needs a sign-in in the last 10 minutes)
+ *   GET    /me/export                download my data     GET|POST /me/privacy   privacy requests (privacy.ts)
  *   POST   /stall/claim              { code, stall?, craft?, village?, state? }  an artisan links the stall sticker they scanned to their own page
  *   POST   /ops/stall-link           staff only: link a pre-printed QR sticker to an artisan, making their account (see stall.ts)
  */
@@ -47,6 +48,7 @@ import { confirmCheckout } from '../_shared/orders.ts';
 import { pushToUser } from '../_shared/push.ts';
 import { checkoutSignatureOk, createHeldOrder, keyId, paymentsOn, releaseHeld } from '../_shared/razorpay.ts';
 import { shipOrder, trackAwb, type Address } from '../_shared/shiprocket.ts';
+import { exportMe, myPrivacyRequests, newPrivacyRequest } from './privacy.ts';
 import { stallClaim, stallLink } from './stall.ts';
 
 const db = service();
@@ -837,6 +839,9 @@ async function handle(route: string, ctx: Ctx): Promise<Response> {
     case 'POST /blocks/:id': case 'DELETE /blocks/:id': return await block(ctx);
     case 'GET /me/blocks': return await myBlocks(ctx);
     case 'DELETE /me': return await deleteMe(ctx);
+    case 'GET /me/export': return await exportMe(me);
+    case 'GET /me/privacy': return await myPrivacyRequests(me);
+    case 'POST /me/privacy': return await newPrivacyRequest(me, body);
     case 'POST /stall/claim': return await stallClaim(req, me, body);
     default: return fail('Not found', 404);
   }
