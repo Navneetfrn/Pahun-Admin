@@ -43,8 +43,22 @@ screens without any keys.
 
 ## Database types
 
-After a migration is published, `scripts/gen-types.sh ../Pahun-App` writes the table and
-function types into the app (`src/types/database.ts`).
+After adding a migration, run `scripts/db-check.sh && scripts/gen-types.sh ../Pahun-App`. It
+writes the table and function types into the app (`src/types/database.ts`), and the app's
+Supabase calls are checked against them by `tsc`.
+
+## Offline
+
+All saved copies and the outbox live in the app's `src/services/offline.ts`. Use `cached()` for
+a list that should still show without internet, and `sendOrQueue()` for a change that is safe
+to send later.
+
+## Big log tables
+
+`audit_log`, `app_errors`, `push_log`, `usage_slots`, `link_clicks` and `app_activity` are
+split by month. pg_cron (`partition-upkeep`, on the 25th) makes the next months and drops
+months past their keep time. A new log table that will grow fast can be split the same way
+with `select public.make_monthly('table', 'time_column', 'primary key columns');`.
 
 ## Talking to the api function
 
