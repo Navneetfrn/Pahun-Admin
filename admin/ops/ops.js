@@ -909,7 +909,7 @@ function inboxView() {
     const shown = rows.filter((m) => (inboxTab === 'open' ? m.status !== 'closed' : inboxTab === 'new' ? m.status === 'new' : true));
     const reply = (m) => {
       const quoted = m.message.split('\n').map((l) => `> ${l}`).join('\n');
-      return `mailto:${m.email}?subject=${encodeURIComponent(`Re: ${m.topic} · Pahun`)}&body=${encodeURIComponent(`Hello ${m.name || ''},\n\n\n\n${quoted}\n\nPahun team`)}`;
+      return `mailto:${encodeURIComponent(m.email).replace(/%40/g, '@')}?subject=${encodeURIComponent(`Re: ${m.topic} · Pahun`)}&body=${encodeURIComponent(`Hello ${m.name || ''},\n\n\n\n${quoted}\n\nPahun team`)}`;
     };
     return [
       head('Inbox', 'Messages from the website’s contact form.', exportBtn('pahun-inbox', [{ key: 'created_at', label: 'Date' }, { key: 'status', label: 'Status' }, { key: 'topic', label: 'Topic' }, { key: 'name', label: 'Name' }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone' }, { key: 'message', label: 'Message' }], async () => shown)),

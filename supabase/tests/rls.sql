@@ -118,6 +118,16 @@ set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000
 select t.ok(t.try('update works set stock = 3 where id = ''00000000-0000-0000-0000-0000000000f1''') = 'ok', 'artisan can change stock of own work');
 select t.ok(t.try('update works set stock = 0 where id = ''00000000-0000-0000-0000-0000000000f2''') = 'ok'
   and (select count(*) from works where id = '00000000-0000-0000-0000-0000000000f2') = 0, 'artisan cannot touch someone else''s work');
+reset role;
+update works set hidden_by_staff = true where id = '00000000-0000-0000-0000-0000000000f1';
+set role authenticated;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000b","aal":"aal1"}';
+select t.try('update works set status = ''live'' where id = ''00000000-0000-0000-0000-0000000000f1''');
+reset role;
+select t.ok((select status from works where id = '00000000-0000-0000-0000-0000000000f1') = 'hidden', 'artisan cannot show a piece staff hid');
+update works set hidden_by_staff = false, status = 'live' where id = '00000000-0000-0000-0000-0000000000f1';
+set role authenticated;
+set request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000b","aal":"aal1"}';
 select t.ok(t.try('select * from artisan_accounts') = '42501' or (select count(*) from artisan_accounts) = 0, 'artisan cannot read payout accounts');
 select t.ok(t.try('select * from follows') = 'ok' and (select count(*) from follows) = 0, 'artisan cannot list who follows them directly (only names, through the api)');
 reset role;
@@ -178,6 +188,10 @@ insert into city_meets (id, host_id, host_name, city, title, starts_at) values
   ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000a', 'Asha', 'Mumbai', 'Chai meet', now() + interval '20 hours');
 insert into city_meet_rsvps (meet_id, user_id) values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000a'), ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000c');
 select t.ok((select going from city_meets where id = '00000000-0000-0000-0000-0000000000f1') = 2, 'going counts itself');
+update city_meets set seats = 2 where id = '00000000-0000-0000-0000-0000000000f1';
+select t.ok(t.try('insert into city_meet_rsvps (meet_id, user_id) values (''00000000-0000-0000-0000-0000000000f1'', ''00000000-0000-0000-0000-00000000000b'')') <> 'ok', 'a full meet takes no more RSVPs');
+select t.ok(t.try('insert into city_meet_rsvps (meet_id, user_id) values (''00000000-0000-0000-0000-0000000000f1'', ''00000000-0000-0000-0000-00000000000a'') on conflict do nothing') = 'ok', 'a repeated RSVP to a full meet is not an error');
+update city_meets set seats = 30 where id = '00000000-0000-0000-0000-0000000000f1';
 set role anon;
 select t.ok((select count(*) from melas) >= 10, 'anyone can read the melas list');
 select t.ok(t.try('update melas set starts_on = null') = '42501', 'visitors cannot change mela dates');
