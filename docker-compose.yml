@@ -1,0 +1,14 @@
+# Local copy of the Pahun database, for trying a change before a pull request.
+# Start:  docker compose up -d      Check: scripts/db-check.sh      Stop: docker compose down -v
+# It runs the same steps as the "Checks" job in .github/workflows/admin.yml.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - '54329:5432'
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres']
+      interval: 2s
+      retries: 30

@@ -41,6 +41,7 @@
 import { caller, service, type Caller } from '../_shared/auth.ts';
 import { hmacHex } from '../_shared/crypto.ts';
 import { clientIp, fail, json, preflight, serve, serverError, text } from '../_shared/http.ts';
+import { RETRY_SAFE, stripVersion, switchedOff, tooOld, type AppConfig } from '../_shared/appconfig.ts';
 import { LIMITS, takeDailySlot } from '../_shared/limits.ts';
 import { confirmCheckout } from '../_shared/orders.ts';
 import { pushToUser } from '../_shared/push.ts';
@@ -728,6 +729,31 @@ async function myBlocks({ me }: Ctx) {
   return json({ blocks: data.map((r) => ({ id: r.blocked, name: nameOf.get(r.blocked) || 'Someone', since: r.created_at })) });
 }
 
+/* ---------- app config: feature switches, oldest allowed version ---------- */
+let config: { at: number; value: AppConfig } | null = null;
+/** Read from the settings table at most once a minute per server, so a switch takes effect within a minute. */
+async function appConfig(): Promise<AppConfig> {
+  if (config && Date.now() - config.at < 60_000) return config.value;
+  const { data, error } = await db.rpc('app_config');
+  const value: AppConfig = !error && data ? data as AppConfig : { api: 1, features: {}, minAppVersion: '0.0.0' };
+  config = { at: Date.now(), value };
+  return value;
+}
+
+/** A repeat of a POST with the same Idempotency-Key gets the first answer back instead of acting again. */
+async function once(me: Caller, req: Request, route: string, run: () => Promise<Response>): Promise<Response> {
+  const key = (req.headers.get('X-Idempotency-Key') ?? '').trim();
+  if (!RETRY_SAFE.has(route) || key.length < 8 || key.length > 64) return run();
+  const { data: seen } = await db.from('idempotency_keys').select('status, body').eq('user_id', me.id).eq('key', key).maybeSingle();
+  if (seen) return json(seen.body, seen.status);
+  const res = await run();
+  if (res.status < 500) {
+    const body = await res.clone().json().catch(() => ({}));
+    await db.from('idempotency_keys').upsert({ user_id: me.id, key, route, status: res.status, body }, { onConflict: 'user_id,key', ignoreDuplicates: true });
+  }
+  return res;
+}
+
 /* ---------- router ---------- */
 /** "/artisans/<id>/follow" -> "/artisans/:id/follow": the one variable part of each route. */
 function routeOf(p: string[]) {
@@ -744,10 +770,15 @@ Deno.serve(serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
   const url = new URL(req.url);
-  const parts = url.pathname.replace(/^.*?\/api(?=\/|$)/, '').split('/').filter(Boolean);
+  const parts = stripVersion(url.pathname.replace(/^.*?\/api(?=\/|$)/, '').split('/').filter(Boolean));
   const route = `${req.method} ${routeOf(parts)}`;
   try {
     if (route === 'GET /health') return json({ ok: true });
+    const cfg = await appConfig();
+    if (route === 'GET /config') return json(cfg);
+    if (tooOld(req.headers.get('X-App-Version'), cfg.minAppVersion)) return json({ error: 'Please update Pahun to keep going', update: true }, 426);
+    const off = switchedOff(route, cfg.features);
+    if (off) return fail('This is switched off for a little while. Please try again later.', 503);
     if (route === 'GET /artisans') return await listArtisans(url.searchParams);
     if (route === 'POST /go') return await go(req);
     if (route === 'POST /ops/stall-link') return await stallLink(req); // checks staff itself; takes a photo, so a bigger body
@@ -762,46 +793,51 @@ Deno.serve(serve(async (req) => {
       if (!body || typeof body !== 'object' || Array.isArray(body)) return fail('Send JSON');
     }
     const ctx: Ctx = { req, me, parts, body, q: url.searchParams };
-    switch (route) {
-      case 'POST /me/push-token': case 'DELETE /me/push-token': return await pushToken(ctx);
-      case 'POST /artisans/:id/follow': case 'DELETE /artisans/:id/follow': return await follow(ctx);
-      case 'GET /me/following': return await following(ctx);
-      case 'GET /artisan/followers': return await followers(ctx);
-      case 'POST /artisan/notify-followers': return await notifyFollowers(ctx);
-      case 'POST /connections/:id': case 'DELETE /connections/:id': return await connection(ctx);
-      case 'GET /me/connections': return await connections(ctx);
-      case 'POST /artisans/:id/asks': return await newAsk(ctx);
-      case 'GET /me/asks': return await myAsks(ctx);
-      case 'PATCH /asks/:id': return await answerAsk(ctx);
-      case 'POST /orders': return await createOrder(ctx);
-      case 'POST /payments/verify': return await verifyPayment(ctx);
-      case 'GET /me/orders': return await myOrders(ctx, false);
-      case 'GET /artisan/orders': return await myOrders(ctx, true);
-      case 'POST /orders/:id/confirm-delivery': return await confirmDelivery(ctx);
-      case 'POST /artisan/orders/:id/packed': return await packed(ctx);
-      case 'POST /artisan/orders/:id/ship': return await ship(ctx);
-      case 'GET /shipments/:id/track': return await track(ctx);
-      case 'POST /classes/request': return await classRequest(ctx);
-      case 'GET /meets': return await listMeets(ctx);
-      case 'POST /meets': return await newMeet(ctx);
-      case 'POST /meets/:id/rsvp': case 'DELETE /meets/:id/rsvp': return await rsvp(ctx);
-      case 'POST /invites': return await inviteArtisan(ctx);
-      case 'POST /share-links': return await shareLink(ctx);
-      case 'POST /referrals': return await newReferral(ctx);
-      case 'GET /me/referrals': return await myReferrals(ctx);
-      case 'POST /artisan/thanks': return await sendThanks(ctx);
-      case 'POST /artisans/:id/support': return await writeSupport(ctx);
-      case 'GET /artisan/support': return await supportAboutMe(ctx);
-      case 'POST /artisan/support/:id': return await decideSupport(ctx);
-      case 'POST /reports': return await report(ctx);
-      case 'POST /blocks/:id': case 'DELETE /blocks/:id': return await block(ctx);
-      case 'GET /me/blocks': return await myBlocks(ctx);
-      case 'DELETE /me': return await deleteMe(ctx);
-      case 'POST /stall/claim': return await stallClaim(req, me, body);
-      default: return fail('Not found', 404);
-    }
+    return await once(me, req, route, () => handle(route, ctx));
   } catch (e) {
     if (e instanceof SyntaxError) return fail('Send JSON');
     return serverError(route, e);
   }
 }));
+
+async function handle(route: string, ctx: Ctx): Promise<Response> {
+  const { req, me, body } = ctx;
+  switch (route) {
+    case 'POST /me/push-token': case 'DELETE /me/push-token': return await pushToken(ctx);
+    case 'POST /artisans/:id/follow': case 'DELETE /artisans/:id/follow': return await follow(ctx);
+    case 'GET /me/following': return await following(ctx);
+    case 'GET /artisan/followers': return await followers(ctx);
+    case 'POST /artisan/notify-followers': return await notifyFollowers(ctx);
+    case 'POST /connections/:id': case 'DELETE /connections/:id': return await connection(ctx);
+    case 'GET /me/connections': return await connections(ctx);
+    case 'POST /artisans/:id/asks': return await newAsk(ctx);
+    case 'GET /me/asks': return await myAsks(ctx);
+    case 'PATCH /asks/:id': return await answerAsk(ctx);
+    case 'POST /orders': return await createOrder(ctx);
+    case 'POST /payments/verify': return await verifyPayment(ctx);
+    case 'GET /me/orders': return await myOrders(ctx, false);
+    case 'GET /artisan/orders': return await myOrders(ctx, true);
+    case 'POST /orders/:id/confirm-delivery': return await confirmDelivery(ctx);
+    case 'POST /artisan/orders/:id/packed': return await packed(ctx);
+    case 'POST /artisan/orders/:id/ship': return await ship(ctx);
+    case 'GET /shipments/:id/track': return await track(ctx);
+    case 'POST /classes/request': return await classRequest(ctx);
+    case 'GET /meets': return await listMeets(ctx);
+    case 'POST /meets': return await newMeet(ctx);
+    case 'POST /meets/:id/rsvp': case 'DELETE /meets/:id/rsvp': return await rsvp(ctx);
+    case 'POST /invites': return await inviteArtisan(ctx);
+    case 'POST /share-links': return await shareLink(ctx);
+    case 'POST /referrals': return await newReferral(ctx);
+    case 'GET /me/referrals': return await myReferrals(ctx);
+    case 'POST /artisan/thanks': return await sendThanks(ctx);
+    case 'POST /artisans/:id/support': return await writeSupport(ctx);
+    case 'GET /artisan/support': return await supportAboutMe(ctx);
+    case 'POST /artisan/support/:id': return await decideSupport(ctx);
+    case 'POST /reports': return await report(ctx);
+    case 'POST /blocks/:id': case 'DELETE /blocks/:id': return await block(ctx);
+    case 'GET /me/blocks': return await myBlocks(ctx);
+    case 'DELETE /me': return await deleteMe(ctx);
+    case 'POST /stall/claim': return await stallClaim(req, me, body);
+    default: return fail('Not found', 404);
+  }
+}
