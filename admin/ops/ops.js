@@ -917,7 +917,8 @@ function titlesView() {
 /* ---------- inbox (website contact form) ---------- */
 let inboxTab = 'open';
 function inboxView() {
-  return shell('inbox', lazy(() => S.api.contacts(), (rows) => {
+  return shell('inbox', lazy(() => Promise.all([S.api.contacts(), S.api.privacyRequests()]), ([rows, privacyRows]) => {
+    if (inboxTab === 'privacy') return [head('Inbox', 'Privacy requests from the app (India’s DPDP Act). Answer each one before its due date.'), inboxChips(rows, privacyRows), privacyList(privacyRows)];
     const shown = rows.filter((m) => (inboxTab === 'open' ? m.status !== 'closed' : inboxTab === 'new' ? m.status === 'new' : true));
     const reply = (m) => {
       const quoted = m.message.split('\n').map((l) => `> ${l}`).join('\n');
@@ -925,7 +926,7 @@ function inboxView() {
     };
     return [
       head('Inbox', 'Messages from the website’s contact form.', exportBtn('pahun-inbox', [{ key: 'created_at', label: 'Date' }, { key: 'status', label: 'Status' }, { key: 'topic', label: 'Topic' }, { key: 'name', label: 'Name' }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone' }, { key: 'message', label: 'Message' }], async () => shown)),
-      chips([['open', 'New and replied'], ['new', 'New only'], ['all', 'All']], inboxTab, (k) => { inboxTab = k; route(); }, { open: rows.filter((m) => m.status !== 'closed').length, new: rows.filter((m) => m.status === 'new').length, all: rows.length }),
+      inboxChips(rows, privacyRows),
       h('div', { class: 'msgs' }, shown.length ? shown.map((m) => h('div', { class: `card msg ${m.status}` },
         h('div', { class: 'row' }, h('b', {}, m.name || 'No name'), pill(m.topic, 'line'), statusPill(m.status, { new: 'New', replied: 'Replied', closed: 'Closed' }), h('div', { class: 'grow' }), h('span', { class: 'small mute' }, dateTime(m.created_at))),
         h('div', { class: 'txt' }, m.message),
@@ -937,6 +938,30 @@ function inboxView() {
       privacy(),
     ];
   }));
+}
+
+function inboxChips(rows, privacyRows) {
+  return chips([['open', 'New and replied'], ['new', 'New only'], ['all', 'All'], ['privacy', 'Privacy requests']], inboxTab, (k) => { inboxTab = k; route(); },
+    { open: rows.filter((m) => m.status !== 'closed').length, new: rows.filter((m) => m.status === 'new').length, all: rows.length, privacy: privacyRows.filter((r) => r.status === 'open').length });
+}
+const PRIVACY_KIND = { correct: 'Correct my data', erase: 'Erase my data', withdraw: 'Withdraw consent', nominate: 'Nominee', complain: 'Complaint' };
+function privacyList(rows) {
+  const answer = (r, status) => act(async () => {
+    const v = await formDialog(status === 'done' ? 'Mark as done' : 'Refuse the request', [{ key: 'answer', label: 'What you did, or why not (the person sees this in the app)', type: 'textarea', value: r.answer || '' }], status === 'done' ? 'Done' : 'Refuse', 'Correct or erase what was asked in Users first. A nominee is noted on the person’s record.');
+    if (!v) return;
+    if (!String(v.answer || '').trim()) { toast('Write a short answer'); return; }
+    await S.api.setPrivacyRequest(r.id, { status, answer: String(v.answer).trim().slice(0, 1000) }); toast('Saved'); route();
+  });
+  const cols = [
+    { key: 'due_at', label: 'Due', cell: (r) => { const late = r.status === 'open' && new Date(r.due_at) < new Date(); return h('span', { class: late ? 'chg down' : '' }, dateFmt(r.due_at), late ? ' · late' : ''); } },
+    { key: 'kind', label: 'Request', get: (r) => PRIVACY_KIND[r.kind], cell: (r) => h('div', {}, h('div', { class: 'name' }, PRIVACY_KIND[r.kind] || r.kind), h('div', { class: 'meta' }, `${r.user_name || 'A user'} · sent ${dateFmt(r.created_at)}`)) },
+    { key: 'note', label: 'Details', cell: (r) => h('div', {}, r.note || (r.kind === 'nominate' ? '' : h('span', { class: 'mute' }, 'No note')), r.kind === 'nominate' ? h('div', { class: 'meta' }, `Nominee: ${r.nominee_name} · ${r.nominee_contact}`) : null, r.answer ? h('div', { class: 'meta' }, `Answer: ${r.answer}`) : null) },
+    { key: 'status', label: 'Status', cell: (r) => statusPill(r.status, { open: 'Open', done: 'Done', refused: 'Refused' }) },
+    { key: 'act', label: '', sort: false, cell: (r) => (r.status === 'open' ? h('div', { class: 'row' },
+      h('button', { class: 'btn sm', onclick: answer(r, 'done') }, 'Done'),
+      h('button', { class: 'btn ghost sm', onclick: answer(r, 'refused') }, 'Refuse')) : null) },
+  ];
+  return [h('p', { class: 'small mute' }, 'Downloads of “my data” are answered by the app at once and are not listed here. Account deletion is done by the person in the app.'), h('div', { class: 'list' }, table(cols, rows, { empty: 'No privacy requests.' }).el)];
 }
 
 /* ---------- push campaigns ---------- */
@@ -1016,7 +1041,7 @@ function logsView() {
     { key: 'message', label: 'Message', cell: (e) => h('details', {}, h('summary', {}, e.message), h('pre', { class: 'small' }, e.details || '')) , get: (e) => e.message },
     { key: 'details', label: 'Details', get: (e) => e.details, sort: false, cell: () => '' },
   ].filter((c) => c.key !== 'details');
-  const WHAT = { settings: 'Settings', admins: 'Staff', partners: 'Partner', orders: 'Order', bookings: 'Booking', requests: 'Request', class_requests: 'Class request', melas: 'Mela', city_meets: 'City meet', artisan_invites: 'Artisan invite', point_rules: 'Point value', support_messages: 'Words of support', reports: 'Report', artisan_referrals: 'Brought artisan', commissions: 'Commission', push_templates: 'Push template', push_sends: 'Push send', monthly_numbers: 'Monthly numbers', reminders: 'Reminder', contact_messages: 'Inbox', crafts: 'Craft' };
+  const WHAT = { settings: 'Settings', admins: 'Staff', partners: 'Partner', orders: 'Order', bookings: 'Booking', requests: 'Request', class_requests: 'Class request', melas: 'Mela', city_meets: 'City meet', artisan_invites: 'Artisan invite', point_rules: 'Point value', support_messages: 'Words of support', reports: 'Report', privacy_requests: 'Privacy request', artisan_referrals: 'Brought artisan', commissions: 'Commission', push_templates: 'Push template', push_sends: 'Push send', monthly_numbers: 'Monthly numbers', reminders: 'Reminder', contact_messages: 'Inbox', crafts: 'Craft' };
   const diff = (a) => {
     if (!a.old || !a.new) return a.action === 'insert' ? 'Added' : 'Deleted';
     const keys = Object.keys(a.new).filter((k) => !['updated_at', 'reviewed_at', 'reviewed_by', 'handled_at', 'handled_by', 'paid_at', 'paid_out_at'].includes(k) && JSON.stringify(a.old[k]) !== JSON.stringify(a.new[k]));

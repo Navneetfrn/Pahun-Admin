@@ -129,6 +129,13 @@ async function live({ supabaseUrl, supabaseAnonKey }) {
       return rows.map((r) => ({ ...r, reporter_name: pn.get(r.reporter) || '', target_name: pn.get(r.target_user) || '' }));
     },
     setReport: (id, status) => patch('reports', id, { status, handled_by: session.user.email, handled_at: new Date().toISOString() }),
+    privacyRequests: async () => {
+      const rows = await sb.from('privacy_requests').select('id, created_at, user_id, kind, note, nominee_name, nominee_contact, status, due_at, answer, handled_by, handled_at').neq('kind', 'access').order('due_at').limit(500).then(must);
+      const ps = rows.length ? await sb.from('app_users').select('id, name').in('id', [...new Set(rows.map((r) => r.user_id).filter(Boolean))]).then(must) : [];
+      const pn = new Map(ps.map((p) => [p.id, p.name]));
+      return rows.map((r) => ({ ...r, user_name: pn.get(r.user_id) || '' }));
+    },
+    setPrivacyRequest: (id, p) => patch('privacy_requests', id, { ...p, handled_by: session.user.email, handled_at: new Date().toISOString() }),
     referrals: async () => {
       const rows = await sb.from('artisan_referrals').select('id, patron_id, name, craft, village, status, created_at, expires_at').order('created_at', { ascending: false }).limit(500).then(must);
       const ps = rows.length ? await sb.from('app_users').select('id, name').in('id', [...new Set(rows.map((r) => r.patron_id))]).then(must) : [];
@@ -307,6 +314,8 @@ function demo() {
     setWords: (id, status) => update('support_messages', D.heldWords, id, { status }),
     reports: () => later(D.reports.filter((r) => r.status === 'open')),
     setReport: (id, status) => update('reports', D.reports, id, { status, handled_by: me, handled_at: new Date().toISOString() }),
+    privacyRequests: () => later([...D.privacy].sort((a, b) => a.due_at.localeCompare(b.due_at))),
+    setPrivacyRequest: (id, p) => update('privacy_requests', D.privacy, id, { ...p, handled_by: me, handled_at: new Date().toISOString() }),
     referrals: () => later([...D.referrals].sort((a, b) => b.created_at.localeCompare(a.created_at))),
     stallCodes: () => later([...stalls()].sort((a, b) => b.number - a.number)),
     stallCode: (code) => later(stalls().find((r) => r.code === code) || null),

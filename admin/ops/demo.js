@@ -213,7 +213,11 @@ export function makeDemo() {
     { id: 'rp1', created_at: '2026-12-15T09:12:00Z', reporter: 'u1', reporter_name: 'Maya Iyer', kind: 'support', target_id: 'w9', target_user: 'u7', target_name: 'Arjun S.', reason: 'spam', note: 'Asks people to pay on another site', status: 'open' },
     { id: 'rp2', created_at: '2026-12-16T06:40:00Z', reporter: 'a3', reporter_name: 'Ananya Devi', kind: 'user', target_id: 'u8', target_user: 'u8', target_name: 'R. Kumar', reason: 'abuse', note: '', status: 'open' },
   ];
-  return { users, activity, partners, events, orders, commissions, bookings, requests, classRequests, melas, cityMeets, invites, contacts, nps, errors, monthly, templates, sends, reminders, audit, settings, heldWords, referrals, pointRules, reports };
+  const privacy = [
+    { id: 'pr1', created_at: '2026-12-14T10:05:00Z', user_id: 'u3', user_name: 'Kavya Rao', kind: 'correct', note: 'My city shows Pune, I moved to Bengaluru.', status: 'open', due_at: '2027-01-13T10:05:00Z', answer: '' },
+    { id: 'pr2', created_at: '2026-12-16T18:30:00Z', user_id: 'a5', user_name: 'Ramesh Kumhar', kind: 'nominate', note: '', nominee_name: 'Sita Kumhar', nominee_contact: '+91 9xxxx xxxxx', status: 'open', due_at: '2027-01-15T18:30:00Z', answer: '' },
+  ];
+  return { users, activity, partners, events, orders, commissions, bookings, requests, classRequests, melas, cityMeets, invites, contacts, nps, errors, monthly, templates, sends, reminders, audit, settings, heldWords, referrals, pointRules, reports, privacy };
 }
 
 /* ---------- the same numbers the database functions return, computed from the demo data ---------- */

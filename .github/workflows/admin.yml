@@ -126,6 +126,28 @@ jobs:
             supabase functions deploy "$f" --remote="$REF" --no-verify-jwt --use-api --yes
           done
 
+      - name: Sign-in safety settings
+        run: |
+          # Codes: 6 digits, valid 5 minutes. Refresh tokens change on every use (an old one used
+          # again signs that session out). Staff passwords at least 10 characters. Redirect
+          # addresses for localhost are removed. The auth settings hold secrets, so only the
+          # fields set here are ever printed.
+          curl -sSf "$API/config/auth" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" > /tmp/auth.json
+          allow=$(jq -r '(.uri_allow_list // "") | split(",") | map(select(test("localhost|127\\.0\\.0\\.1") | not)) | join(",")' /tmp/auth.json)
+          rm -f /tmp/auth.json
+          jq -n --arg allow "$allow" '{
+            mailer_otp_exp: 300, mailer_otp_length: 6, sms_otp_exp: 300, sms_otp_length: 6,
+            refresh_token_rotation_enabled: true, security_refresh_token_reuse_interval: 10,
+            password_min_length: 10, uri_allow_list: $allow
+          }' > /tmp/a.json
+          curl -sSf -o /dev/null -X PATCH "$API/config/auth" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' --data @/tmp/a.json
+          echo "Sign-in settings saved: codes 6 digits for 5 minutes, refresh tokens rotate, passwords 10+ characters."
+          echo "Redirect addresses kept: $(printf '%s' "$allow" | tr ',' '\n' | grep -c . || true)"
+          # Paid-plan settings (leaked-password check, 30-day sessions, 7 days idle): tried, and skipped if the plan has none.
+          jq -n '{password_hibp_enabled: true, sessions_timebox: 2592000, sessions_inactivity_timeout: 604800}' > /tmp/b.json
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X PATCH "$API/config/auth" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' --data @/tmp/b.json)
+          if [ "$code" -lt 300 ]; then echo "Leaked-password check and session limits are on."; else echo "::notice::Leaked-password check and session limits need a paid Supabase plan (answer $code); skipped."; fi
+
       - name: Publish the craft catalogue (new crafts and checked photos from the repo)
         run: node scripts/sync-catalogue.mjs
 
