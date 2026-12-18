@@ -31,5 +31,13 @@
    "https://en.wikipedia.org/wiki/Moradabad#Brass_industry"
   ]
  ],
- "photos": []
+ "photos": [
+  {
+   "src": "img/moradabad.jpg",
+   "credit": "Pahun",
+   "licence": "Own photo",
+   "licenceUrl": null,
+   "source": "https://pahun.in"
+  }
+ ]
 }

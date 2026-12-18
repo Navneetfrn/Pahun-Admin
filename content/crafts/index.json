@@ -1692,7 +1692,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered craft from Jammu & Kashmir.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/kashmircrewel.jpg"
   },
   {
    "id": "kashmirnamda",
@@ -4639,7 +4640,8 @@
    "sc": "m",
    "tags": [],
    "summary": "A GI-registered wood & toys from Uttar Pradesh.",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/agrastoneinlaycraft.jpg"
   },
   {
    "id": "aligarhmetalstatuecraft",
@@ -5288,7 +5290,8 @@
    "tags": [],
    "summary": "Engraved and enamelled brass from the \"brass city\".",
    "giNo": "161",
-   "giChecked": true
+   "giChecked": true,
+   "photo": "img/moradabad.jpg"
   },
   {
    "id": "naginawoodcraftofuttarpradesh",
